@@ -8,6 +8,10 @@ const CREATE_TABLE = `
     title text not null,
     description text not null,
     status text not null,
+    priority text not null default 'Medium',
+    category text not null default 'Process',
+    requested_by text,
+    due_date text,
     created_by text not null,
     created_by_name text not null,
     created_at timestamptz not null,
@@ -25,6 +29,10 @@ interface RequestRow {
   title: string;
   description: string;
   status: string;
+  priority: string;
+  category: string;
+  requested_by: string | null;
+  due_date: string | null;
   created_by: string;
   created_by_name: string;
   created_at: Date;
@@ -58,6 +66,11 @@ class PostgresRequestStore implements RequestStore {
     if (!this.ready) {
       this.ready = this.withClient(async (client) => {
         await client.query(CREATE_TABLE);
+        // Older deployments created the table without the structured fields.
+        await client.query("alter table requests add column if not exists priority text not null default 'Medium'");
+        await client.query("alter table requests add column if not exists category text not null default 'Process'");
+        await client.query("alter table requests add column if not exists requested_by text");
+        await client.query("alter table requests add column if not exists due_date text");
       });
     }
 
@@ -109,8 +122,9 @@ class PostgresRequestStore implements RequestStore {
     await this.pool.query(
       `insert into requests (
         id, title, description, status, created_by, created_by_name,
-        created_at, updated_at, reviewer_id, reviewer_name, review_comment, decided_at, history
-      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        created_at, updated_at, reviewer_id, reviewer_name, review_comment, decided_at, history,
+        priority, category, requested_by, due_date
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
       [
         record.id,
         record.title,
@@ -125,6 +139,10 @@ class PostgresRequestStore implements RequestStore {
         record.reviewComment ?? null,
         record.decidedAt ?? null,
         JSON.stringify(record.history),
+        record.priority,
+        record.category,
+        record.requestedBy ?? null,
+        record.dueDate ?? null,
       ],
     );
 
@@ -143,7 +161,11 @@ class PostgresRequestStore implements RequestStore {
         reviewer_name = $7,
         review_comment = $8,
         decided_at = $9,
-        history = $10
+        history = $10,
+        priority = $11,
+        category = $12,
+        requested_by = $13,
+        due_date = $14
       where id = $1`,
       [
         record.id,
@@ -156,6 +178,10 @@ class PostgresRequestStore implements RequestStore {
         record.reviewComment ?? null,
         record.decidedAt ?? null,
         JSON.stringify(record.history),
+        record.priority,
+        record.category,
+        record.requestedBy ?? null,
+        record.dueDate ?? null,
       ],
     );
 
@@ -175,6 +201,10 @@ function toRecord(row: RequestRow): RequestRecord {
     title: row.title,
     description: row.description,
     status: row.status as RequestRecord["status"],
+    priority: (row.priority ?? "Medium") as RequestRecord["priority"],
+    category: (row.category ?? "Process") as RequestRecord["category"],
+    requestedBy: row.requested_by ?? undefined,
+    dueDate: row.due_date ?? undefined,
     createdBy: row.created_by,
     createdByName: row.created_by_name,
     createdAt: new Date(row.created_at).toISOString(),

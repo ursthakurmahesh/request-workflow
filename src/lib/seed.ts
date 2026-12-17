@@ -40,6 +40,10 @@ async function seed(): Promise<void> {
       description:
         "Finance needs the monthly reporting export in both CSV and XLSX, with the same column order as the current PDF. Please include a header row and keep numbers unformatted.",
       status: "Submitted",
+      priority: "High",
+      category: "Reporting",
+      requestedBy: "Priya Nair",
+      dueDate: at(0).slice(0, 10),
       createdBy: "usr_mahesh",
       createdByName: "Mahesh Thakur",
       createdAt: at(180),
@@ -73,6 +77,10 @@ async function seed(): Promise<void> {
       description:
         "Admins currently sign in with a shared password. We want Google SSO for the admin panel with a role mapping table, so access can be granted per person.",
       status: "Approved",
+      priority: "High",
+      category: "Access",
+      requestedBy: "Arun Verma",
+      dueDate: at(0).slice(0, 10),
       createdBy: "usr_arun",
       createdByName: "Arun Verma",
       createdAt: at(1440),
@@ -121,6 +129,10 @@ async function seed(): Promise<void> {
       description:
         "Nightly jobs collide when a report run takes longer than usual. Move them to a queue with retries and a dead letter list we can inspect.",
       status: "Draft",
+      priority: "Medium",
+      category: "Infrastructure",
+      requestedBy: "Priya Nair",
+      dueDate: at(0).slice(0, 10),
       createdBy: "usr_mahesh",
       createdByName: "Mahesh Thakur",
       createdAt: at(60),
@@ -144,6 +156,10 @@ async function seed(): Promise<void> {
       description:
         "The old staging database has not been used since the migration in March. Requesting permission to delete it and reclaim the disk.",
       status: "Rejected",
+      priority: "Low",
+      category: "Data",
+      requestedBy: "Arun Verma",
+      dueDate: at(0).slice(0, 10),
       createdBy: "usr_arun",
       createdByName: "Arun Verma",
       createdAt: at(2880),

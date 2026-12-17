@@ -103,9 +103,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   style={{ backgroundColor: tone.icon }}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[0.82rem] font-semibold leading-snug">{toast.message}</p>
+                  <p className="text-sm font-semibold leading-snug">{toast.message}</p>
                   {toast.detail ? (
-                    <p className="mt-0.5 text-[0.72rem] leading-relaxed opacity-70">{toast.detail}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed opacity-70">{toast.detail}</p>
                   ) : null}
                   {toast.action ? (
                     <button
@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                         toast.action?.onAction();
                         dismiss(toast.id);
                       }}
-                      className="mt-2 rounded-md px-2 py-1 text-[0.72rem] font-semibold text-white/90 underline decoration-white/30 underline-offset-2 transition-colors hover:bg-white/10 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      className="mt-2 rounded-md px-2 py-1 text-xs font-semibold text-white/90 underline decoration-white/30 underline-offset-2 transition-colors hover:bg-white/10 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                       {toast.action.label}
                     </button>

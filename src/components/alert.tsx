@@ -29,9 +29,9 @@ export function Alert({
         transition={snap}
         className="overflow-hidden"
       >
-        <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[0.8rem] ${palette[tone]}`}>
+        <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${palette[tone]}`}>
           {code ? (
-            <span className="mt-0.5 rounded-md bg-white/70 px-1.5 py-0.5 font-mono text-[0.6rem] font-bold uppercase tracking-wide">
+            <span className="mt-0.5 rounded-md bg-white/70 px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wide">
               {code}
             </span>
           ) : null}

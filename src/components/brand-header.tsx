@@ -34,10 +34,10 @@ export function BrandHeader({
             </svg>
           </motion.span>
           <span className="hidden leading-tight min-[380px]:block">
-            <span className="block text-[0.9rem] font-extrabold tracking-tight text-ink-900 sm:text-[0.95rem]">
+            <span className="block text-sm font-extrabold tracking-tight text-ink-900 sm:text-base">
               Request Desk
             </span>
-            <span className="hidden text-[0.7rem] font-medium text-ink-400 sm:block">
+            <span className="hidden text-xs font-medium text-ink-500 sm:block">
               Creator and reviewer workflow
             </span>
           </span>

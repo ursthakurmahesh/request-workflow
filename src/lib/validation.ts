@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+import { CATEGORIES, PRIORITIES } from "@/lib/store/types";
+
+const prioritySchema = z.enum(["Low", "Medium", "High"]);
+const categorySchema = z.enum(["Access", "Data", "Infrastructure", "Reporting", "Process"]);
+
+const requestedBySchema = z
+  .string()
+  .trim()
+  .max(80, "Keep the name under 80 characters.")
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const dueDateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.")
+  .optional()
+  .or(z.literal("").transform(() => undefined));
+
 export const createRequestSchema = z.object({
   title: z
     .string({ required_error: "Title is required." })
@@ -11,6 +30,10 @@ export const createRequestSchema = z.object({
     .trim()
     .min(10, "Description must be at least 10 characters.")
     .max(2000, "Description must be 2000 characters or fewer."),
+  priority: prioritySchema.default("Medium"),
+  category: categorySchema.default("Process"),
+  requestedBy: requestedBySchema,
+  dueDate: dueDateSchema,
 });
 
 export const decisionSchema = z.object({
@@ -38,7 +61,13 @@ export const parseRequestSchema = z.object({
 export const extractedRequestSchema = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().min(10).max(2000),
+  priority: prioritySchema.default("Medium"),
+  category: categorySchema.default("Process"),
+  requestedBy: requestedBySchema,
+  dueDate: dueDateSchema,
 });
+
+export { CATEGORIES, PRIORITIES };
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 export type DecisionInput = z.infer<typeof decisionSchema>;

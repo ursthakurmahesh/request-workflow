@@ -71,10 +71,10 @@ export function RequestList({
             <path d="M4 7h16M4 12h10M4 17h7" strokeLinecap="round" />
           </svg>
         </span>
-        <p className="mt-3 text-[0.86rem] font-bold text-ink-900">
+        <p className="mt-3 text-sm font-bold text-ink-900">
           {filterLabel === "All" ? "No requests yet" : `Nothing ${filterLabel.toLowerCase()}`}
         </p>
-        <p className="mx-auto mt-1 max-w-[16rem] text-[0.78rem] leading-relaxed text-ink-500">
+        <p className="mx-auto mt-1 max-w-[16rem] text-sm leading-relaxed text-ink-500">
           {filterLabel === "All"
             ? "Create a draft, then submit it for review when it is ready."
             : "Switch the filter to see the rest of the board."}
@@ -132,16 +132,16 @@ export function RequestList({
                 ) : null}
 
                 <div className="relative flex items-start justify-between gap-3">
-                  <h3 className="text-[0.9rem] font-bold leading-snug text-ink-900">{record.title}</h3>
+                  <h3 className="text-sm font-bold leading-snug text-ink-900">{record.title}</h3>
                   <StatusBadge status={record.status} size="sm" />
                 </div>
 
-                <p className="relative mt-1.5 line-clamp-2 text-[0.79rem] leading-relaxed text-ink-500">
+                <p className="relative mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-500">
                   {record.description}
                 </p>
 
-                <div className="relative mt-3 flex items-center gap-1.5 text-[0.71rem] text-ink-400">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-mist text-[0.55rem] font-bold text-ink-500">
+                <div className="relative mt-3 flex items-center gap-1.5 text-xs text-ink-500">
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-mist text-xs font-bold text-ink-500">
                     {initials(record.createdByName)}
                   </span>
                   <span className="font-medium text-ink-500">{record.createdByName.split(" ")[0]}</span>

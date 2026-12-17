@@ -18,6 +18,7 @@ import {
   ApiError,
   apiFetch,
   type Action,
+  type Metrics,
   type RequestRecord,
   type Status,
   type Summary,
@@ -53,6 +54,7 @@ export default function RequestDeskPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
   const [actionError, setActionError] = useState<{ code?: string; message: string } | null>(null);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [isDesktop, setIsDesktop] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -120,6 +122,20 @@ export default function RequestDeskPage() {
     void load();
   }, [load]);
 
+  const loadMetrics = useCallback(async () => {
+    if (!viewer) return;
+    try {
+      const data = await apiFetch<{ metrics: Metrics }>("/api/metrics", { userId: viewer.id });
+      setMetrics(data.metrics);
+    } catch {
+      setMetrics(null);
+    }
+  }, [viewer]);
+
+  useEffect(() => {
+    void loadMetrics();
+  }, [loadMetrics]);
+
   const summary = useMemo<Summary | null>(() => {
     if (!requests) return null;
     const base: Summary = {
@@ -139,13 +155,17 @@ export default function RequestDeskPage() {
     return filter === "All" ? requests : requests.filter((record) => record.status === filter);
   }, [requests, filter]);
 
+  // The detail panel only ever shows a record from the filtered set.
   const selected = useMemo(
-    () => requests?.find((record) => record.id === selectedId) ?? null,
-    [requests, selectedId],
+    () => visible.find((record) => record.id === selectedId) ?? null,
+    [visible, selectedId],
   );
 
   useEffect(() => {
-    if (!visible.length) return;
+    if (!visible.length) {
+      setSelectedId(null);
+      return;
+    }
     if (visible.some((record) => record.id === selectedId)) return;
     setSelectedId(visible[0].id);
   }, [visible, selectedId]);
@@ -186,6 +206,7 @@ export default function RequestDeskPage() {
       });
 
       patchRecord(data.request);
+      void loadMetrics();
       toast.push({
         tone: "success",
         message: ACTION_COPY[action].title,
@@ -338,7 +359,7 @@ export default function RequestDeskPage() {
   ) : loading ? (
     <RequestDetailSkeleton key="skeleton" />
   ) : (
-    <EmptyPanel key="empty" />
+    <EmptyPanel key="empty" filter={filter} />
   );
 
   return (
@@ -356,25 +377,34 @@ export default function RequestDeskPage() {
           <div>
             <motion.p
               variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-              className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-500"
+              className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500"
             >
               Request workflow
             </motion.p>
             <motion.h1
               variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
               transition={glide}
-              className="mt-1.5 font-display text-[2.1rem] leading-none tracking-tight text-ink-900 sm:text-[2.6rem]"
+              className="mt-2 font-display text-4xl leading-[0.98] tracking-tight text-ink-900"
             >
               Requests that <span className="italic text-ember-500">move</span>.
             </motion.h1>
           </div>
-          <motion.p
-            variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-            className="max-w-sm text-[0.78rem] leading-relaxed text-ink-500 lg:pb-1 lg:text-right"
-          >
+        </motion.div>
+
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
+          className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        >
+          <p className="max-w-xl text-base leading-relaxed text-ink-600">
             Roles and status transitions are enforced on the server, so this screen can only offer what is
             actually allowed.
-          </motion.p>
+          </p>
+          <div className="shrink-0 sm:text-right">
+            <p className="font-display text-4xl leading-none tabular-nums text-ink-900">
+              {metrics ? metrics.waiting : "0"}
+            </p>
+            <p className="mt-1 text-sm text-ink-500">waiting on a reviewer</p>
+          </div>
         </motion.div>
 
         <motion.div
@@ -385,12 +415,40 @@ export default function RequestDeskPage() {
           <StatStrip summary={summary} filter={filter} onFilter={setFilter} />
         </motion.div>
 
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...glide, delay: 0.09 }}
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          <MetricCard
+            label="Median wait"
+            value={metrics ? formatHours(metrics.medianWaitHours) : "…"}
+            hint="submitted requests"
+          />
+          <MetricCard
+            label="Oldest waiting"
+            value={metrics ? formatHours(metrics.oldestWaitHours) : "…"}
+            hint="still open"
+          />
+          <MetricCard
+            label="Approved"
+            value={metrics ? String(metrics.approvedThisWeek) : "…"}
+            hint="in the last 7 days"
+          />
+          <MetricCard
+            label="Rejection rate"
+            value={metrics ? `${metrics.rejectionRate}%` : "…"}
+            hint={`${metrics?.decided ?? 0} decided`}
+          />
+        </motion.div>
+
         {loadError ? <Alert tone="error" message={loadError} /> : null}
 
         <section className="grid flex-1 gap-4 lg:min-h-0 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]">
           <div className="flex min-h-0 flex-col gap-3">
             <div className="flex items-center justify-between gap-2 px-0.5">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">
                 {viewer?.role === "Reviewer" ? "Every request" : "My requests"}
                 {filter !== "All" ? ` · ${filter}` : ""}
               </p>
@@ -405,7 +463,7 @@ export default function RequestDeskPage() {
                   <span className="text-sm leading-none">+</span> New request
                 </Button>
               ) : (
-                <span className="text-[0.7rem] font-medium tabular-nums text-ink-500">
+                <span className="text-xs font-medium tabular-nums text-ink-500">
                   {requests ? `${visible.length} shown` : "…"}
                 </span>
               )}
@@ -484,7 +542,27 @@ export default function RequestDeskPage() {
   );
 }
 
-function EmptyPanel() {
+function formatHours(hours: number): string {
+  if (!hours) return "0h";
+  if (hours < 24) return `${Math.round(hours * 10) / 10}h`;
+  const days = Math.floor(hours / 24);
+  const rest = Math.round(hours - days * 24);
+  return rest ? `${days}d ${rest}h` : `${days}d`;
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="rounded-xl border border-line bg-paper/80 px-3.5 py-2.5">
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">{label}</p>
+      <p className="mt-1 text-xl font-extrabold leading-none tabular-nums text-ink-900">{value}</p>
+      <p className="mt-1 text-xs text-ink-500">{hint}</p>
+    </div>
+  );
+}
+
+function EmptyPanel({ filter }: { filter: Filter }) {
+  const filtered = filter !== "All";
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -498,10 +576,13 @@ function EmptyPanel() {
           <path d="M4 12h16M12 4v16" strokeLinecap="round" />
         </svg>
       </span>
-      <p className="text-[0.86rem] font-bold text-ink-900">Pick a request</p>
-      <p className="max-w-[19rem] text-[0.78rem] leading-relaxed text-ink-500">
-        Choose one from the queue to read it, or press <span className="font-semibold text-ink-700">J</span> and{" "}
-        <span className="font-semibold text-ink-700">K</span> to move through the list.
+      <p className="text-base font-bold text-ink-900">
+        {filtered ? `Nothing ${filter.toLowerCase()} to show` : "Pick a request"}
+      </p>
+      <p className="max-w-[19rem] text-sm leading-relaxed text-ink-500">
+        {filtered
+          ? "The detail panel follows the filter, so nothing is open here. Switch back to All to see the rest of the board."
+          : "Choose one from the queue to read it, or press J and K to move through the list."}
       </p>
     </motion.div>
   );
@@ -516,15 +597,15 @@ function WorkflowLegend() {
 
   return (
     <div className="rounded-xl border border-line bg-paper/70 px-3.5 py-3">
-      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-400">How it moves</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">How it moves</p>
       <ul className="mt-2 space-y-1.5">
         {rows.map((row) => (
-          <li key={row.to} className="flex items-baseline justify-between gap-2 text-[0.7rem] text-ink-500">
+          <li key={row.to} className="flex items-baseline justify-between gap-2 text-xs text-ink-500">
             <span className="truncate">
-              {row.from} <span className="text-ink-300">→</span>{" "}
+              {row.from} <span className="text-ink-500">→</span>{" "}
               <span className="font-semibold text-ink-700">{row.to}</span>
             </span>
-            <span className="shrink-0 rounded-full bg-mist px-1.5 py-0.5 text-[0.6rem] font-semibold text-ink-500">
+            <span className="shrink-0 rounded-full bg-mist px-1.5 py-0.5 text-xs font-semibold text-ink-500">
               {row.role}
             </span>
           </li>

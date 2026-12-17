@@ -1,5 +1,11 @@
 import type { RequestAction, RequestStatus, Role } from "@/lib/workflow";
 
+export type Priority = "Low" | "Medium" | "High";
+export type Category = "Access" | "Data" | "Infrastructure" | "Reporting" | "Process";
+
+export const PRIORITIES: Priority[] = ["Low", "Medium", "High"];
+export const CATEGORIES: Category[] = ["Access", "Data", "Infrastructure", "Reporting", "Process"];
+
 export type HistoryAction = "created" | RequestAction;
 
 export interface HistoryEntry {
@@ -19,6 +25,10 @@ export interface RequestRecord {
   title: string;
   description: string;
   status: RequestStatus;
+  priority: Priority;
+  category: Category;
+  requestedBy?: string;
+  dueDate?: string;
   createdBy: string;
   createdByName: string;
   createdAt: string;

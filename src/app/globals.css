@@ -49,7 +49,7 @@
   }
 
   .field {
-    @apply w-full rounded-xl border border-line bg-mist px-4 py-3 text-[0.95rem] text-ink-900 placeholder:text-ink-300 focus:border-ember-300 focus:bg-paper focus:outline-none;
+    @apply w-full rounded-xl border border-line bg-mist px-4 py-3 text-base text-ink-900 placeholder:italic placeholder:text-ink-400 focus:border-ember-300 focus:bg-paper focus:outline-none;
     transition: border-color 160ms ease, background-color 160ms ease, box-shadow 200ms ease;
   }
 
@@ -58,11 +58,11 @@
   }
 
   .micro {
-    @apply text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-400;
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-ink-500;
   }
 
   .kbd {
-    @apply inline-flex h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-md border border-line bg-paper px-1 text-[0.66rem] font-semibold text-ink-500 shadow-[0_1px_0_rgba(26,21,18,0.06)];
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line bg-paper px-1 text-xs font-semibold text-ink-600 shadow-[0_1px_0_rgba(26,21,18,0.06)];
   }
 
   .strip-fade-end {
@@ -99,5 +99,12 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .body-mask {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 18px), transparent 100%);
   }
 }

@@ -3,7 +3,7 @@ import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-/** Small health probe: which storage driver is live and how many requests exist. */
+/** Small health probe: which storage driver and extractor are live. */
 export async function GET() {
   return handle(async () => {
     const store = getStore();
@@ -12,7 +12,9 @@ export async function GET() {
       status: "ok",
       storage: store.driver,
       requests: await store.count(),
-      textExtraction: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      // "gemini" when a model key is configured, otherwise the keyless demo
+      // extractor that ships with the deployment.
+      textExtraction: process.env.GEMINI_API_KEY?.trim() ? "gemini" : "demo",
       time: new Date().toISOString(),
     };
   });

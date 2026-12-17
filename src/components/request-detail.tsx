@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/alert";
 import { riseIn, snap, staggerParent } from "@/components/motion";
@@ -27,10 +27,6 @@ function stageIndex(record: RequestRecord): number {
   return 2;
 }
 
-function article(status: string): string {
-  return status.startsWith("A") ? "an" : "a";
-}
-
 function describe(entry: HistoryEntry): string {
   switch (entry.action) {
     case "created":
@@ -43,6 +39,29 @@ function describe(entry: HistoryEntry): string {
       return "Rejected";
     default:
       return "Cancelled";
+  }
+}
+
+/** What happens next and whose move it is, in plain words. */
+function nextStep(record: RequestRecord, viewer: Viewer): string {
+  const reviewer = record.reviewerName?.split(" ")[0] ?? "the reviewer";
+  const creator = record.createdByName.split(" ")[0];
+
+  switch (record.status) {
+    case "Draft":
+      return viewer.id === record.createdBy
+        ? "Next: submit it and it joins the reviewer queue."
+        : `Next: ${creator} submits it to the reviewer queue.`;
+    case "Submitted":
+      return viewer.role === "Reviewer"
+        ? "Next: approve or reject. The decision is yours."
+        : `Next: ${reviewer} reviews it. Nothing needed from ${creator} yet.`;
+    case "Approved":
+      return `Next: ${creator} can start. ${reviewer} already signed off.`;
+    case "Rejected":
+      return `Next: ${creator} reworks it and submits a new draft.`;
+    default:
+      return "Next: closed. Nobody is waiting on this one.";
   }
 }
 
@@ -92,9 +111,24 @@ export function RequestDetail({
   onClose?: () => void;
 }) {
   const [comment, setComment] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const newest = useRef<HTMLLIElement>(null);
+  const seenHistory = useRef(record.history.length);
   const actions = record.availableActions ?? [];
   const stage = stageIndex(record);
   const canReview = actions.includes("approve") || actions.includes("reject");
+
+  useEffect(() => {
+    setConfirming(false);
+  }, [record.id, record.status]);
+
+  // Scroll the newest entry into view when the history grows, never on mount.
+  useEffect(() => {
+    if (record.history.length > seenHistory.current) {
+      newest.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    seenHistory.current = record.history.length;
+  }, [record.history.length]);
 
   return (
     <motion.div
@@ -104,18 +138,18 @@ export function RequestDetail({
       exit="exit"
       className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-soft"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="body-mask min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="border-b border-line px-5 pb-5 pt-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
               <StatusBadge status={record.status} />
-              <span className="truncate font-mono text-[0.64rem] text-ink-400">{record.id}</span>
+              <span className="truncate font-mono text-xs text-ink-500">{record.id}</span>
             </div>
             {onClose ? (
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full p-1.5 text-ink-400 transition-colors hover:bg-mist hover:text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 lg:hidden"
+                className="rounded-full p-1.5 text-ink-500 transition-colors hover:bg-mist hover:text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 lg:hidden"
                 aria-label="Close detail"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
@@ -125,7 +159,7 @@ export function RequestDetail({
             ) : null}
           </div>
 
-          <h2 className="mt-2.5 text-[1.25rem] font-extrabold leading-tight tracking-tight text-ink-900">
+          <h2 className="mt-2.5 text-xl font-extrabold leading-tight tracking-tight text-ink-900">
             {record.title}
           </h2>
 
@@ -142,7 +176,7 @@ export function RequestDetail({
                       transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                       className={`h-full rounded-full ${
                         record.status === "Rejected" && index === 2
-                          ? "bg-[#BE123C]"
+                          ? "bg-[#96122F]"
                           : record.status === "Cancelled" && isCurrent
                             ? "bg-ink-400"
                             : "bg-ember-500"
@@ -150,8 +184,8 @@ export function RequestDetail({
                     />
                   </div>
                   <span
-                    className={`text-[0.6rem] font-semibold uppercase tracking-[0.12em] ${
-                      isCurrent ? "text-ink-800" : reached ? "text-ink-500" : "text-ink-300"
+                    className={`text-xs font-semibold uppercase tracking-[0.08em] ${
+                      isCurrent ? "text-ink-900" : "text-ink-500"
                     }`}
                   >
                     {label}
@@ -164,6 +198,13 @@ export function RequestDetail({
 
         <dl className="grid grid-cols-2 gap-3 border-b border-line px-5 py-4 sm:grid-cols-3">
           <Meta label="Created by" value={record.createdByName} />
+          <Meta label="Priority" value={record.priority} />
+          <Meta label="Category" value={record.category} />
+          <Meta label="Requested by" value={record.requestedBy ?? "Not stated"} />
+          <Meta
+            label="Due"
+            value={record.dueDate ? formatDate(record.dueDate) : "No date"}
+          />
           <Meta label="Created" value={formatDateTime(record.createdAt)} />
           <Meta
             label={record.decidedAt ? "Decided" : "Updated"}
@@ -173,9 +214,7 @@ export function RequestDetail({
 
         <div className="px-5 py-4">
           <p className="micro">Description</p>
-          <p className="mt-2 whitespace-pre-wrap text-[0.85rem] leading-[1.75] text-ink-700">
-            {record.description}
-          </p>
+          <p className="mt-2 whitespace-pre-wrap text-base leading-[1.6] text-ink-700">{record.description}</p>
 
           <AnimatePresence initial={false}>
             {record.reviewComment ? (
@@ -186,21 +225,22 @@ export function RequestDetail({
                 transition={snap}
                 className="mt-4 rounded-xl border border-line bg-mist px-3.5 py-3"
               >
-                <p className="text-[0.64rem] font-semibold uppercase tracking-[0.12em] text-ink-500">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
                   Note from {record.reviewerName}
                 </p>
-                <p className="mt-1 text-[0.82rem] leading-relaxed text-ink-700">{record.reviewComment}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-700">{record.reviewComment}</p>
               </motion.div>
             ) : null}
           </AnimatePresence>
         </div>
 
-        <div className="border-t border-hair px-5 py-4">
+        <div className="border-t border-hair px-5 pb-8 pt-4">
           <p className="micro">History</p>
           <motion.ol variants={staggerParent} initial="hidden" animate="show" className="mt-3 space-y-3.5">
             {record.history.map((entry, index) => (
               <motion.li
                 key={entry.id}
+                ref={index === record.history.length - 1 ? newest : undefined}
                 variants={{ hidden: { opacity: 0, x: -8 }, show: { opacity: 1, x: 0 } }}
                 className="relative pl-4"
               >
@@ -209,16 +249,16 @@ export function RequestDetail({
                 ) : null}
                 <span
                   className={`absolute left-0 top-1.5 h-[7px] w-[7px] rounded-full ${
-                    index === record.history.length - 1 ? "bg-ember-500" : "bg-ink-300"
+                    index === record.history.length - 1 ? "bg-ember-500" : "bg-ink-400"
                   }`}
                   aria-hidden
                 />
-                <p className="text-[0.82rem] font-semibold text-ink-800">{describe(entry)}</p>
-                <p className="mt-0.5 text-[0.71rem] text-ink-500">
+                <p className="text-sm font-semibold text-ink-800">{describe(entry)}</p>
+                <p className="mt-0.5 text-xs text-ink-500">
                   {entry.actorName} · {entry.actorRole} · {relativeTime(entry.at)}
                 </p>
                 {entry.comment ? (
-                  <p className="mt-1.5 rounded-lg bg-mist px-2.5 py-2 text-[0.78rem] leading-relaxed text-ink-600">
+                  <p className="mt-1.5 rounded-lg bg-mist px-2.5 py-2 text-sm leading-relaxed text-ink-700">
                     {entry.comment}
                   </p>
                 ) : null}
@@ -229,23 +269,18 @@ export function RequestDetail({
       </div>
 
       <div className="border-t border-line bg-mist/70 px-5 py-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-500">Actions</p>
-          <p className="truncate text-[0.7rem] text-ink-500">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm text-ink-700">{nextStep(record, viewer)}</p>
+          <p className="shrink-0 text-xs text-ink-500">
             {viewer.name.split(" ")[0]} · {viewer.role}
           </p>
         </div>
 
-        {actions.length === 0 ? (
-          <p className="mt-1.5 text-[0.78rem] leading-relaxed text-ink-600">
-            No action for a {viewer.role} on {article(record.status)} {record.status.toLowerCase()} request. The
-            server rejects the same call with 403 or 409.
-          </p>
-        ) : (
+        {actions.length > 0 ? (
           <div className="mt-2.5 space-y-2.5">
             {canReview ? (
               <textarea
-                className="field min-h-[3.25rem] resize-none bg-paper py-2.5 text-[0.82rem]"
+                className="field min-h-[3rem] resize-none bg-paper py-2.5 text-sm"
                 value={comment}
                 maxLength={500}
                 placeholder="Optional note for the creator"
@@ -260,14 +295,25 @@ export function RequestDetail({
                 </Button>
               ) : null}
               {actions.includes("approve") ? (
-                <Button variant="success" onClick={() => onAction("approve", comment)} disabled={busy !== null}>
+                <Button onClick={() => onAction("approve", comment)} disabled={busy !== null}>
                   {busy === "approve" ? "Approving…" : "Approve"}
                 </Button>
               ) : null}
               {actions.includes("reject") ? (
-                <Button variant="danger" onClick={() => onAction("reject", comment)} disabled={busy !== null}>
-                  {busy === "reject" ? "Rejecting…" : "Reject"}
-                </Button>
+                confirming ? (
+                  <>
+                    <Button variant="danger" onClick={() => onAction("reject", comment)} disabled={busy !== null}>
+                      {busy === "reject" ? "Rejecting…" : "Confirm reject"}
+                    </Button>
+                    <Button variant="ghost" onClick={() => setConfirming(false)} disabled={busy !== null}>
+                      Keep it
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="outline" onClick={() => setConfirming(true)} disabled={busy !== null}>
+                    Reject
+                  </Button>
+                )
               ) : null}
               {actions.includes("cancel") ? (
                 <Button variant="outline" onClick={() => onAction("cancel", comment)} disabled={busy !== null}>
@@ -275,11 +321,11 @@ export function RequestDetail({
                 </Button>
               ) : null}
               {canReview ? (
-                <span className="ml-auto hidden text-[0.66rem] text-ink-400 sm:block">Ctrl + Enter</span>
+                <span className="ml-auto hidden text-xs text-ink-500 sm:block">Ctrl + Enter</span>
               ) : null}
             </div>
           </div>
-        )}
+        ) : null}
 
         {error ? (
           <div className="mt-2.5">
@@ -291,11 +337,17 @@ export function RequestDetail({
   );
 }
 
+function formatDate(iso: string): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink-400">{label}</p>
-      <p className="mt-0.5 text-[0.78rem] font-semibold text-ink-700">{value}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold text-ink-700">{value}</p>
     </div>
   );
 }

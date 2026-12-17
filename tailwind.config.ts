@@ -29,6 +29,14 @@ const config: Config = {
         line: "#EBE0D6",
         hair: "#F4ECE5",
       },
+      fontSize: {
+        // One scale for the whole product: 12, 13, 15, 20 and 44.
+        xs: ["12px", { lineHeight: "16px" }],
+        sm: ["13px", { lineHeight: "18px" }],
+        base: ["15px", { lineHeight: "22px" }],
+        xl: ["20px", { lineHeight: "26px" }],
+        "4xl": ["44px", { lineHeight: "46px" }],
+      },
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "Georgia", "serif"],

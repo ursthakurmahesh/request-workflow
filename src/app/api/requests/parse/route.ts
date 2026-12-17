@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
-import { AppError, UpstreamError } from "@/lib/errors";
+import { UpstreamError } from "@/lib/errors";
+import { extractWithRules } from "@/lib/extract";
 import { handle, readJson } from "@/lib/http";
 import { extractedRequestSchema, parseRequestSchema } from "@/lib/validation";
 
@@ -8,29 +9,39 @@ export const dynamic = "force-dynamic";
 const MODEL = "gemini-2.0-flash";
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
+const PROMPT = [
+  "Turn the note below into one structured internal change request.",
+  'Reply with JSON only, shaped {"title": string, "description": string, "priority": "Low" | "Medium" | "High", "category": "Access" | "Data" | "Infrastructure" | "Reporting" | "Process", "requestedBy": string, "dueDate": "YYYY-MM-DD"}.',
+  "title: 3-100 characters, imperative, no trailing period.",
+  "description: 2-4 sentences that keep every fact from the note and invent nothing.",
+  "priority: High only when the note says the work is urgent, blocking or breaking something.",
+  "category: pick the single closest of the five values.",
+  "requestedBy: the person named as asking, as written. Omit when nobody is named.",
+  "dueDate: only when the note names a deadline. Resolve it against today's date, which is",
+].join("\n");
+
 /**
  * POST /api/requests/parse
  *
- * Optional helper: turns a paragraph of free text into a structured
- * { title, description } pair using Gemini, and validates the model's answer
- * with the same Zod schema the create endpoint uses. Nothing is saved here; the
- * creator still reviews the fields and creates the draft themselves.
+ * Turns a paragraph of free text into structured fields. Uses Gemini when a key
+ * is configured and the deterministic rule extractor otherwise, and reports
+ * which one answered so the UI can label the result honestly. Nothing is saved
+ * here: the creator reviews the fields and creates the draft themselves.
  */
 export async function POST(request: Request) {
   return handle(async () => {
     requireUser(request);
 
+    const { text } = parseRequestSchema.parse(await readJson(request));
     const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (!apiKey) {
-      throw new AppError(
-        "Text extraction is not configured on this deployment. Set GEMINI_API_KEY to enable it, or type the title and description yourself.",
-        503,
-        "UPSTREAM_ERROR",
-      );
+      return {
+        draft: extractedRequestSchema.parse(extractWithRules(text)),
+        mode: "demo",
+        model: "rule-based demo extractor",
+      };
     }
-
-    const { text } = parseRequestSchema.parse(await readJson(request));
 
     const response = await fetch(`${ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
       method: "POST",
@@ -39,19 +50,7 @@ export async function POST(request: Request) {
         contents: [
           {
             role: "user",
-            parts: [
-              {
-                text: [
-                  "Turn the note below into a short internal change request.",
-                  'Reply with JSON only, shaped {"title": string, "description": string}.',
-                  "title: 3-100 characters, imperative, no trailing period.",
-                  "description: 2-4 sentences, keep every fact from the note, do not invent details.",
-                  "",
-                  "Note:",
-                  text,
-                ].join("\n"),
-              },
-            ],
+            parts: [{ text: `${PROMPT}\n${new Date().toISOString().slice(0, 10)}\n\nNote:\n${text}` }],
           },
         ],
         generationConfig: {
@@ -62,8 +61,12 @@ export async function POST(request: Request) {
             properties: {
               title: { type: "string" },
               description: { type: "string" },
+              priority: { type: "string", enum: ["Low", "Medium", "High"] },
+              category: { type: "string", enum: ["Access", "Data", "Infrastructure", "Reporting", "Process"] },
+              requestedBy: { type: "string" },
+              dueDate: { type: "string" },
             },
-            required: ["title", "description"],
+            required: ["title", "description", "priority", "category"],
           },
         },
       }),
@@ -99,6 +102,6 @@ export async function POST(request: Request) {
       });
     }
 
-    return { draft: extracted.data, model: MODEL };
+    return { draft: extracted.data, mode: "gemini", model: MODEL };
   });
 }

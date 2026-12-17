@@ -13,3 +13,5 @@ shots.mjs
 cls.mjs
 diag.mjs
 strip.mjs
+audit.mjs
+probe.mjs

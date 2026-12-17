@@ -2,6 +2,38 @@ export type Role = "Creator" | "Reviewer";
 
 export type Status = "Draft" | "Submitted" | "Approved" | "Rejected" | "Cancelled";
 
+export type Priority = "Low" | "Medium" | "High";
+
+export type Category = "Access" | "Data" | "Infrastructure" | "Reporting" | "Process";
+
+export const PRIORITIES: Priority[] = ["Low", "Medium", "High"];
+
+export const CATEGORIES: Category[] = ["Access", "Data", "Infrastructure", "Reporting", "Process"];
+
+export interface ExtractedDraft {
+  title: string;
+  description: string;
+  priority: Priority;
+  category: Category;
+  requestedBy?: string;
+  dueDate?: string;
+}
+
+export interface ExtractResult {
+  draft: ExtractedDraft;
+  mode: "gemini" | "demo";
+  model: string;
+}
+
+export interface Metrics {
+  waiting: number;
+  medianWaitHours: number;
+  oldestWaitHours: number;
+  approvedThisWeek: number;
+  rejectionRate: number;
+  decided: number;
+}
+
 export type Action = "submit" | "approve" | "reject" | "cancel";
 
 export interface Viewer {
@@ -28,6 +60,10 @@ export interface RequestRecord {
   title: string;
   description: string;
   status: Status;
+  priority: Priority;
+  category: Category;
+  requestedBy?: string;
+  dueDate?: string;
   createdBy: string;
   createdByName: string;
   createdAt: string;
