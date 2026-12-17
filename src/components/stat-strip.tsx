@@ -10,6 +10,35 @@ export type Filter = Status | "All";
 
 const ORDER: Filter[] = ["All", "Draft", "Submitted", "Approved", "Rejected", "Cancelled"];
 
+const GAP = 8;
+const NATURAL = 104;
+const WIDEST = 148;
+const NARROWEST = 100;
+const PEEK = 12;
+
+/**
+ * Picks a chip width so a whole number of chips fills the strip and only the
+ * rounded corner of the next one peeks in, which keeps every label whole at
+ * every width. Returns null when all six chips fit at their natural width.
+ */
+function fitChips(available: number): number | null {
+  for (let visible = ORDER.length; visible >= 2; visible -= 1) {
+    let width = Math.floor((available - PEEK - (visible - 1) * GAP) / visible);
+    if (width < NARROWEST) continue;
+    if (width > WIDEST) return null;
+
+    let peek = available - (visible * width + (visible - 1) * GAP);
+    while (peek >= 15) {
+      width += 1;
+      peek = available - (visible * width + (visible - 1) * GAP);
+    }
+
+    return width;
+  }
+
+  return null;
+}
+
 export function StatStrip({
   summary,
   filter,
@@ -21,12 +50,14 @@ export function StatStrip({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
+  const [chipWidth, setChipWidth] = useState<number | null>(null);
 
   const sync = useCallback(() => {
     const el = scroller.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
     setEdges({ start: el.scrollLeft > 2, end: max > 2 && el.scrollLeft < max - 2 });
+    setChipWidth(fitChips(el.clientWidth));
   }, []);
 
   useEffect(() => {
@@ -51,7 +82,7 @@ export function StatStrip({
   return (
     <div
       ref={scroller}
-      className={`flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fade}`}
+      className={`flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fade}`}
     >
       {ORDER.map((option) => {
         const active = filter === option;
@@ -65,9 +96,10 @@ export function StatStrip({
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.97 }}
             transition={snap}
-            className={`relative flex min-w-[6.5rem] shrink-0 snap-start flex-col items-start gap-1 rounded-2xl px-4 py-3 text-left ${
-              active ? "text-white" : "border border-line bg-paper/80 text-ink-700 shadow-soft"
-            }`}
+            style={chipWidth ? { width: `${chipWidth}px` } : undefined}
+            className={`relative flex shrink-0 snap-start snap-always flex-col items-start gap-1 rounded-2xl px-4 py-3 text-left ${
+              chipWidth ? "" : "min-w-[6.5rem]"
+            } ${active ? "text-white" : "border border-line bg-paper/80 text-ink-700 shadow-soft"}`}
           >
             {active ? (
               <motion.span
