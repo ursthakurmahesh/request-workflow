@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Manrope } from "next/font/google";
 
+import { ToastProvider } from "@/components/toast";
+
 import "./globals.css";
 
 const sans = Manrope({
@@ -26,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${display.variable}`}>
       <body className="min-h-screen overflow-x-hidden bg-paper font-sans text-ink-900">
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

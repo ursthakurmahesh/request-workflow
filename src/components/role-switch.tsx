@@ -15,11 +15,11 @@ export function RoleSwitch({
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+    <div className="flex h-9 min-w-0 items-center gap-2 sm:gap-3">
       <span className="hidden text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-400 sm:block">
         Acting as
       </span>
-      <div className="relative flex rounded-full border border-line bg-paper/80 p-1 shadow-soft backdrop-blur">
+      <div className="relative flex h-9 shrink-0 items-center rounded-full border border-line bg-paper/80 p-1 shadow-soft backdrop-blur">
         {users.map((user) => {
           const active = viewer?.id === user.id;
           return (
@@ -27,7 +27,7 @@ export function RoleSwitch({
               key={user.id}
               type="button"
               onClick={() => onChange(user.id)}
-              className="relative rounded-full px-2.5 py-1.5 text-[0.74rem] font-semibold sm:px-3.5 sm:text-[0.78rem]"
+              className="relative rounded-full px-2 py-1.5 text-[0.72rem] font-semibold sm:px-3.5 sm:text-[0.78rem]"
               aria-pressed={active}
             >
               {active ? (

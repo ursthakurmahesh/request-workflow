@@ -17,7 +17,7 @@ export function BrandHeader({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/70 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div className="mx-auto flex w-full max-w-[86rem] items-center justify-between gap-3 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -33,7 +33,7 @@ export function BrandHeader({
               <path d="M5 7h9M5 12h14M5 17h6" strokeLinecap="round" />
             </svg>
           </motion.span>
-          <span className="leading-tight">
+          <span className="hidden leading-tight min-[380px]:block">
             <span className="block text-[0.9rem] font-extrabold tracking-tight text-ink-900 sm:text-[0.95rem]">
               Request Desk
             </span>

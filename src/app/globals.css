@@ -22,8 +22,24 @@
   }
 
   :focus-visible {
-    outline: 2px solid #f97316;
+    outline: 2px solid #ea580c;
     outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #e4d7cb transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #e4d7cb;
+    border-radius: 9999px;
   }
 }
 
@@ -43,6 +59,15 @@
 
   .micro {
     @apply text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-400;
+  }
+
+  .kbd {
+    @apply inline-flex h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-md border border-line bg-paper px-1 text-[0.66rem] font-semibold text-ink-500 shadow-[0_1px_0_rgba(26,21,18,0.06)];
+  }
+
+  .queue-mask {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 28px), transparent 100%);
   }
 
   .skeleton {

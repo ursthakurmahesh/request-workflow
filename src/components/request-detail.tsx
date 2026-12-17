@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Alert } from "@/components/alert";
 import { riseIn, snap, staggerParent } from "@/components/motion";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui";
+import { Button, Skeleton } from "@/components/ui";
 import {
   formatDateTime,
   relativeTime,
@@ -46,6 +46,36 @@ function describe(entry: HistoryEntry): string {
   }
 }
 
+export function RequestDetailSkeleton() {
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-soft"
+      aria-hidden
+    >
+      <div className="border-b border-line px-5 pb-5 pt-5">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+        <Skeleton className="mt-3.5 h-6 w-3/4" />
+        <div className="mt-5 flex gap-1.5">
+          {[0, 1, 2].map((step) => (
+            <Skeleton key={step} className="h-[3px] flex-1" />
+          ))}
+        </div>
+      </div>
+      <div className="flex-1 space-y-3 px-5 py-5">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-11/12" />
+        <Skeleton className="h-3.5 w-4/5" />
+        <Skeleton className="mt-6 h-3 w-20" />
+        <Skeleton className="h-3 w-2/3" />
+      </div>
+    </div>
+  );
+}
+
 export function RequestDetail({
   record,
   viewer,
@@ -67,112 +97,155 @@ export function RequestDetail({
   const canReview = actions.includes("approve") || actions.includes("reject");
 
   return (
-    <motion.div variants={riseIn} initial="hidden" animate="show" exit="exit" className="surface overflow-hidden">
-      <div className="border-b border-line px-6 pb-6 pt-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <StatusBadge status={record.status} />
-            <span className="font-mono text-[0.66rem] tracking-tight text-ink-300">{record.id}</span>
+    <motion.div
+      variants={riseIn}
+      initial="hidden"
+      animate="show"
+      exit="exit"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-soft"
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="border-b border-line px-5 pb-5 pt-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <StatusBadge status={record.status} />
+              <span className="truncate font-mono text-[0.64rem] text-ink-400">{record.id}</span>
+            </div>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full p-1.5 text-ink-400 transition-colors hover:bg-mist hover:text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 lg:hidden"
+                aria-label="Close detail"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                </svg>
+              </button>
+            ) : null}
           </div>
-          {onClose ? (
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full p-2 text-ink-300 transition-colors hover:bg-mist hover:text-ink-700 lg:hidden"
-              aria-label="Close detail"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-              </svg>
-            </button>
-          ) : null}
-        </div>
 
-        <h2 className="mt-3 text-[1.35rem] font-extrabold leading-tight tracking-tight text-ink-900">
-          {record.title}
-        </h2>
+          <h2 className="mt-2.5 text-[1.25rem] font-extrabold leading-tight tracking-tight text-ink-900">
+            {record.title}
+          </h2>
 
-        <div className="mt-5 flex items-center gap-1.5">
-          {STAGES.map((label, index) => {
-            const reached = index <= stage;
-            return (
-              <div key={label} className="flex flex-1 flex-col gap-1.5">
-                <div className="h-[3px] w-full overflow-hidden rounded-full bg-line">
-                  <motion.div
-                    initial={false}
-                    animate={{ width: reached ? "100%" : "0%" }}
-                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                    className={`h-full rounded-full ${
-                      record.status === "Rejected" && index === 2
-                        ? "bg-[#E11D48]"
-                        : record.status === "Cancelled" && index === stage
-                          ? "bg-ink-300"
-                          : "bg-ember-500"
+          <div className="mt-4 flex items-center gap-1.5">
+            {STAGES.map((label, index) => {
+              const reached = index <= stage;
+              const isCurrent = index === stage;
+              return (
+                <div key={label} className="flex flex-1 flex-col gap-1.5">
+                  <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-hair">
+                    <motion.div
+                      initial={false}
+                      animate={{ width: reached ? "100%" : "0%" }}
+                      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                      className={`h-full rounded-full ${
+                        record.status === "Rejected" && index === 2
+                          ? "bg-[#BE123C]"
+                          : record.status === "Cancelled" && isCurrent
+                            ? "bg-ink-400"
+                            : "bg-ember-500"
+                      }`}
+                    />
+                  </div>
+                  <span
+                    className={`text-[0.6rem] font-semibold uppercase tracking-[0.12em] ${
+                      isCurrent ? "text-ink-800" : reached ? "text-ink-500" : "text-ink-300"
                     }`}
-                  />
+                  >
+                    {label}
+                  </span>
                 </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-3 border-b border-line px-5 py-4 sm:grid-cols-3">
+          <Meta label="Created by" value={record.createdByName} />
+          <Meta label="Created" value={formatDateTime(record.createdAt)} />
+          <Meta
+            label={record.decidedAt ? "Decided" : "Updated"}
+            value={formatDateTime(record.decidedAt ?? record.updatedAt)}
+          />
+        </dl>
+
+        <div className="px-5 py-4">
+          <p className="micro">Description</p>
+          <p className="mt-2 whitespace-pre-wrap text-[0.85rem] leading-[1.75] text-ink-700">
+            {record.description}
+          </p>
+
+          <AnimatePresence initial={false}>
+            {record.reviewComment ? (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={snap}
+                className="mt-4 rounded-xl border border-line bg-mist px-3.5 py-3"
+              >
+                <p className="text-[0.64rem] font-semibold uppercase tracking-[0.12em] text-ink-500">
+                  Note from {record.reviewerName}
+                </p>
+                <p className="mt-1 text-[0.82rem] leading-relaxed text-ink-700">{record.reviewComment}</p>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
+
+        <div className="border-t border-hair px-5 py-4">
+          <p className="micro">History</p>
+          <motion.ol variants={staggerParent} initial="hidden" animate="show" className="mt-3 space-y-3.5">
+            {record.history.map((entry, index) => (
+              <motion.li
+                key={entry.id}
+                variants={{ hidden: { opacity: 0, x: -8 }, show: { opacity: 1, x: 0 } }}
+                className="relative pl-4"
+              >
+                {index < record.history.length - 1 ? (
+                  <span className="absolute left-[3px] top-3 h-full w-px bg-line" aria-hidden />
+                ) : null}
                 <span
-                  className={`text-[0.62rem] font-semibold uppercase tracking-[0.12em] ${
-                    reached ? "text-ink-500" : "text-ink-300"
+                  className={`absolute left-0 top-1.5 h-[7px] w-[7px] rounded-full ${
+                    index === record.history.length - 1 ? "bg-ember-500" : "bg-ink-300"
                   }`}
-                >
-                  {label}
-                </span>
-              </div>
-            );
-          })}
+                  aria-hidden
+                />
+                <p className="text-[0.82rem] font-semibold text-ink-800">{describe(entry)}</p>
+                <p className="mt-0.5 text-[0.71rem] text-ink-500">
+                  {entry.actorName} · {entry.actorRole} · {relativeTime(entry.at)}
+                </p>
+                {entry.comment ? (
+                  <p className="mt-1.5 rounded-lg bg-mist px-2.5 py-2 text-[0.78rem] leading-relaxed text-ink-600">
+                    {entry.comment}
+                  </p>
+                ) : null}
+              </motion.li>
+            ))}
+          </motion.ol>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 border-b border-line px-6 py-5 sm:grid-cols-3">
-        <Meta label="Created by" value={record.createdByName} />
-        <Meta label="Created" value={formatDateTime(record.createdAt)} />
-        <Meta
-          label={record.decidedAt ? "Decided" : "Updated"}
-          value={formatDateTime(record.decidedAt ?? record.updatedAt)}
-        />
-      </div>
-
-      <div className="px-6 py-5">
-        <p className="micro">Description</p>
-        <p className="mt-2 whitespace-pre-wrap text-[0.88rem] leading-7 text-ink-700">{record.description}</p>
-
-        <AnimatePresence initial={false}>
-          {record.reviewComment ? (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={snap}
-              className="mt-5 rounded-xl border border-line bg-mist px-4 py-3"
-            >
-              <p className="text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink-400">
-                Note from {record.reviewerName}
-              </p>
-              <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-700">{record.reviewComment}</p>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </div>
-
-      <div className="border-t border-line bg-mist/60 px-6 py-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="micro">Actions</p>
-          <p className="text-[0.72rem] text-ink-400">
+      <div className="border-t border-line bg-mist/70 px-5 py-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-500">Actions</p>
+          <p className="truncate text-[0.7rem] text-ink-500">
             {viewer.name.split(" ")[0]} · {viewer.role}
           </p>
         </div>
 
         {actions.length === 0 ? (
-          <p className="mt-2 text-[0.82rem] leading-relaxed text-ink-500">
-            No action is available to a {viewer.role} on {article(record.status)} {record.status.toLowerCase()}{" "}
-            request. The server rejects the same call with 403 or 409 if it is made directly.
+          <p className="mt-1.5 text-[0.78rem] leading-relaxed text-ink-600">
+            No action for a {viewer.role} on {article(record.status)} {record.status.toLowerCase()} request. The
+            server rejects the same call with 403 or 409.
           </p>
         ) : (
-          <div className="mt-3 space-y-3">
+          <div className="mt-2.5 space-y-2.5">
             {canReview ? (
               <textarea
-                className="field min-h-[4.5rem] resize-y bg-paper"
+                className="field min-h-[3.25rem] resize-none bg-paper py-2.5 text-[0.82rem]"
                 value={comment}
                 maxLength={500}
                 placeholder="Optional note for the creator"
@@ -180,7 +253,7 @@ export function RequestDetail({
               />
             ) : null}
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {actions.includes("submit") ? (
                 <Button onClick={() => onAction("submit", comment)} disabled={busy !== null}>
                   {busy === "submit" ? "Submitting…" : "Submit for review"}
@@ -201,47 +274,18 @@ export function RequestDetail({
                   {busy === "cancel" ? "Cancelling…" : "Cancel request"}
                 </Button>
               ) : null}
+              {canReview ? (
+                <span className="ml-auto hidden text-[0.66rem] text-ink-400 sm:block">Ctrl + Enter</span>
+              ) : null}
             </div>
           </div>
         )}
 
         {error ? (
-          <div className="mt-3">
+          <div className="mt-2.5">
             <Alert tone="error" code={error.code} message={error.message} />
           </div>
         ) : null}
-      </div>
-
-      <div className="px-6 py-5">
-        <p className="micro">History</p>
-        <motion.ol variants={staggerParent} initial="hidden" animate="show" className="mt-4 space-y-4">
-          {record.history.map((entry, index) => (
-            <motion.li
-              key={entry.id}
-              variants={{ hidden: { opacity: 0, x: -8 }, show: { opacity: 1, x: 0 } }}
-              className="relative pl-5"
-            >
-              {index < record.history.length - 1 ? (
-                <span className="absolute left-[3px] top-3 h-full w-px bg-line" aria-hidden />
-              ) : null}
-              <span
-                className={`absolute left-0 top-1.5 h-[7px] w-[7px] rounded-full ${
-                  index === record.history.length - 1 ? "bg-ember-500" : "bg-ink-300"
-                }`}
-                aria-hidden
-              />
-              <p className="text-[0.84rem] font-semibold text-ink-800">{describe(entry)}</p>
-              <p className="mt-0.5 text-[0.72rem] text-ink-400">
-                {entry.actorName} · {entry.actorRole} · {relativeTime(entry.at)}
-              </p>
-              {entry.comment ? (
-                <p className="mt-1.5 rounded-lg bg-mist px-3 py-2 text-[0.8rem] leading-relaxed text-ink-600">
-                  {entry.comment}
-                </p>
-              ) : null}
-            </motion.li>
-          ))}
-        </motion.ol>
       </div>
     </motion.div>
   );
@@ -250,8 +294,8 @@ export function RequestDetail({
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-300">{label}</p>
-      <p className="mt-1 text-[0.8rem] font-semibold text-ink-700">{value}</p>
+      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink-400">{label}</p>
+      <p className="mt-0.5 text-[0.78rem] font-semibold text-ink-700">{value}</p>
     </div>
   );
 }

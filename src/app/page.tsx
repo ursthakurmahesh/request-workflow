@@ -1,34 +1,53 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert } from "@/components/alert";
 import { Ambient } from "@/components/ambient";
 import { BrandHeader } from "@/components/brand-header";
 import { Composer } from "@/components/composer";
-import { RequestDetail } from "@/components/request-detail";
+import { KeyboardHint } from "@/components/keyboard-hint";
+import { glide, snap, staggerParent } from "@/components/motion";
+import { RequestDetail, RequestDetailSkeleton } from "@/components/request-detail";
 import { RequestList } from "@/components/request-list";
 import { StatStrip, type Filter } from "@/components/stat-strip";
-import { glide, snap, staggerParent } from "@/components/motion";
+import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui";
 import {
   ApiError,
   apiFetch,
   type Action,
   type RequestRecord,
+  type Status,
   type Summary,
   type Viewer,
 } from "@/lib/client";
 
 const STORAGE_KEY = "request-desk:viewer";
 
+const NEXT_STATUS: Record<Action, Status> = {
+  submit: "Submitted",
+  approve: "Approved",
+  reject: "Rejected",
+  cancel: "Cancelled",
+};
+
+const ACTION_COPY: Record<Action, { title: string; detail: string }> = {
+  submit: { title: "Submitted for review", detail: "It is in the reviewer queue now." },
+  approve: { title: "Request approved", detail: "The creator can see the decision and your note." },
+  reject: { title: "Request rejected", detail: "The creator can see the decision and your note." },
+  cancel: { title: "Request cancelled", detail: "Cancelled requests cannot be submitted again." },
+};
+
 export default function RequestDeskPage() {
+  const toast = useToast();
   const [users, setUsers] = useState<Viewer[]>([]);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [requests, setRequests] = useState<RequestRecord[] | null>(null);
   const [filter, setFilter] = useState<Filter>("All");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -36,6 +55,7 @@ export default function RequestDeskPage() {
   const [actionError, setActionError] = useState<{ code?: string; message: string } | null>(null);
   const [isDesktop, setIsDesktop] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
@@ -130,6 +150,14 @@ export default function RequestDeskPage() {
     setSelectedId(visible[0].id);
   }, [visible, selectedId]);
 
+  const patchRecord = useCallback((record: RequestRecord) => {
+    setRequests((current) => {
+      if (!current) return [record];
+      const exists = current.some((item) => item.id === record.id);
+      return exists ? current.map((item) => (item.id === record.id ? record : item)) : [record, ...current];
+    });
+  }, []);
+
   function switchViewer(id: string) {
     window.localStorage.setItem(STORAGE_KEY, id);
     setViewerId(id);
@@ -139,50 +167,163 @@ export default function RequestDeskPage() {
     setSelectedId(null);
   }
 
-  function upsert(record: RequestRecord) {
-    setRequests((current) => {
-      if (!current) return [record];
-      const exists = current.some((item) => item.id === record.id);
-      return exists ? current.map((item) => (item.id === record.id ? record : item)) : [record, ...current];
-    });
-  }
-
   async function runAction(action: Action, comment: string) {
-    if (!viewer || !selected) return;
+    if (!viewer || !selected || busy) return;
 
+    const before = selected;
+    const optimistic: RequestRecord = { ...before, status: NEXT_STATUS[action], availableActions: [] };
+
+    patchRecord(optimistic);
     setBusy(action);
     setActionError(null);
+    setFlashId(before.id);
 
     try {
-      const data = await apiFetch<{ request: RequestRecord }>(`/api/requests/${selected.id}/${action}`, {
+      const data = await apiFetch<{ request: RequestRecord }>(`/api/requests/${before.id}/${action}`, {
         userId: viewer.id,
         method: "POST",
         body: action === "approve" || action === "reject" ? { comment } : undefined,
       });
 
-      upsert(data.request);
+      patchRecord(data.request);
+      toast.push({
+        tone: "success",
+        message: ACTION_COPY[action].title,
+        detail: ACTION_COPY[action].detail,
+      });
     } catch (cause) {
-      if (cause instanceof ApiError) {
-        setActionError({ code: cause.code, message: cause.message });
-      } else {
-        setActionError({ message: cause instanceof Error ? cause.message : "The action failed." });
-      }
+      patchRecord(before);
+
+      const code = cause instanceof ApiError ? cause.code : undefined;
+      const message = cause instanceof Error ? cause.message : "The action failed.";
+
+      setActionError({ code, message });
+      toast.push({
+        tone: "error",
+        message: "The server refused that change",
+        detail: message,
+      });
     } finally {
       setBusy(null);
+      setTimeout(() => setFlashId(null), 1200);
     }
   }
 
-  function handleCreated(record: RequestRecord) {
-    upsert(record);
+  function handleCreated(record: RequestRecord, submitted: boolean) {
+    patchRecord(record);
     setSelectedId(record.id);
     setComposing(false);
     setFilter("All");
     setMobileOpen(true);
+    setFlashId(record.id);
+    setTimeout(() => setFlashId(null), 1200);
+
+    toast.push({
+      tone: "success",
+      message: submitted ? "Draft created and submitted" : "Draft saved",
+      detail: submitted ? "It is in the reviewer queue now." : "Submit it when it is ready for review.",
+      action:
+        submitted || !viewer
+          ? undefined
+          : {
+              label: "Cancel this draft",
+              onAction: () => void runActionFor(record, "cancel"),
+            },
+    });
   }
+
+  async function runActionFor(record: RequestRecord, action: Action) {
+    const before = record;
+    patchRecord({ ...record, status: NEXT_STATUS[action], availableActions: [] });
+
+    try {
+      const data = await apiFetch<{ request: RequestRecord }>(`/api/requests/${record.id}/${action}`, {
+        userId: viewer?.id ?? "",
+        method: "POST",
+      });
+      patchRecord(data.request);
+      toast.push({ tone: "success", message: ACTION_COPY[action].title, detail: ACTION_COPY[action].detail });
+    } catch (cause) {
+      patchRecord(before);
+      toast.push({
+        tone: "error",
+        message: "The server refused that change",
+        detail: cause instanceof Error ? cause.message : "The action failed.",
+      });
+    }
+  }
+
+  const moveSelection = useCallback(
+    (delta: number) => {
+      if (!visible.length) return;
+      const index = visible.findIndex((record) => record.id === selectedId);
+      const next = Math.min(visible.length - 1, Math.max(0, (index < 0 ? 0 : index) + delta));
+      setSelectedId(visible[next].id);
+      setComposing(false);
+    },
+    [visible, selectedId],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        !!target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (event.key === "Escape") {
+        if (composing) {
+          setComposing(false);
+          return;
+        }
+        if (mobileOpen) setMobileOpen(false);
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        if (composing || !selected) return;
+        const actions = selected.availableActions ?? [];
+        const primary = actions.includes("approve")
+          ? "approve"
+          : actions.includes("submit")
+            ? "submit"
+            : null;
+        if (primary) {
+          event.preventDefault();
+          void runAction(primary, "");
+        }
+        return;
+      }
+
+      if (typing) return;
+
+      if (event.key === "j") {
+        event.preventDefault();
+        moveSelection(1);
+      } else if (event.key === "k") {
+        event.preventDefault();
+        moveSelection(-1);
+      } else if (event.key === "Enter") {
+        if (!isDesktop) setMobileOpen(true);
+        else panelRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const panel = composing ? (
     viewer ? (
-      <Composer key="composer" viewer={viewer} onCreated={handleCreated} onCancel={() => setComposing(false)} />
+      <Composer
+        key="composer"
+        viewer={viewer}
+        onCreated={handleCreated}
+        onCancel={() => setComposing(false)}
+      />
     ) : null
   ) : selected && viewer ? (
     <RequestDetail
@@ -194,66 +335,62 @@ export default function RequestDeskPage() {
       onAction={runAction}
       onClose={isDesktop ? undefined : () => setMobileOpen(false)}
     />
+  ) : loading ? (
+    <RequestDetailSkeleton key="skeleton" />
   ) : (
     <EmptyPanel key="empty" />
   );
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative flex min-h-screen flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
       <Ambient />
       <BrandHeader users={users} viewer={viewer} onChange={switchViewer} />
 
-      <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-10 sm:px-8">
-        <motion.section
+      <main className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col gap-4 px-4 pb-5 pt-5 sm:px-6 lg:min-h-0 lg:pb-4">
+        <motion.div
           variants={staggerParent}
           initial="hidden"
           animate="show"
-          className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+          className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"
         >
           <div>
             <motion.p
-              variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-              className="micro"
+              variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+              className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-500"
             >
               Request workflow
             </motion.p>
             <motion.h1
-              variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }}
+              variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
               transition={glide}
-              className="mt-3 max-w-xl font-display text-[2.7rem] leading-[1.02] tracking-tight text-ink-900 sm:text-[3.6rem]"
+              className="mt-1.5 font-display text-[2.1rem] leading-none tracking-tight text-ink-900 sm:text-[2.6rem]"
             >
               Requests that <span className="italic text-ember-500">move</span>.
             </motion.h1>
-            <motion.p
-              variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-              className="mt-4 max-w-lg text-[0.92rem] leading-relaxed text-ink-500"
-            >
-              Create a draft, submit it for review, and let a reviewer decide. Roles and status transitions are
-              enforced on the server, so the screen can only offer what is actually allowed.
-            </motion.p>
           </div>
+          <motion.p
+            variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
+            className="max-w-sm text-[0.78rem] leading-relaxed text-ink-500 lg:pb-1 lg:text-right"
+          >
+            Roles and status transitions are enforced on the server, so this screen can only offer what is
+            actually allowed.
+          </motion.p>
+        </motion.div>
 
-        </motion.section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ ...glide, delay: 0.1 }}
-          className="mt-9"
+          transition={{ ...glide, delay: 0.06 }}
         >
           <StatStrip summary={summary} filter={filter} onFilter={setFilter} />
-        </motion.section>
+        </motion.div>
 
-        {loadError ? (
-          <div className="mt-6">
-            <Alert tone="error" message={loadError} />
-          </div>
-        ) : null}
+        {loadError ? <Alert tone="error" message={loadError} /> : null}
 
-        <section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start">
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-3 px-1">
-              <p className="micro">
+        <section className="grid flex-1 gap-4 lg:min-h-0 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]">
+          <div className="flex min-h-0 flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-500">
                 {viewer?.role === "Reviewer" ? "Every request" : "My requests"}
                 {filter !== "All" ? ` · ${filter}` : ""}
               </p>
@@ -265,49 +402,60 @@ export default function RequestDeskPage() {
                     setMobileOpen(true);
                   }}
                 >
-                  <span className="text-base leading-none">+</span> New request
+                  <span className="text-sm leading-none">+</span> New request
                 </Button>
               ) : (
-                <span className="text-[0.7rem] font-medium text-ink-300">
-                  {requests ? `${visible.length} shown` : "loading"}
+                <span className="text-[0.7rem] font-medium tabular-nums text-ink-500">
+                  {requests ? `${visible.length} shown` : "…"}
                 </span>
               )}
             </div>
 
-            <RequestList
-              requests={visible}
-              selectedId={selectedId}
-              onSelect={(id) => {
-                setComposing(false);
-                setSelectedId(id);
-                setMobileOpen(true);
-              }}
-              loading={loading && !requests}
-            />
+            <div className="queue-mask min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pr-0.5">
+              <RequestList
+                requests={visible}
+                selectedId={selectedId}
+                flashId={flashId}
+                onSelect={(id) => {
+                  setComposing(false);
+                  setSelectedId(id);
+                  setMobileOpen(true);
+                }}
+                onCreate={() => {
+                  setComposing(true);
+                  setMobileOpen(true);
+                }}
+                loading={loading && !requests}
+                filterLabel={filter}
+                canCreate={viewer?.role === "Creator"}
+              />
+            </div>
+
+            <div className="hidden gap-2 lg:grid">
+              <KeyboardHint />
+              <WorkflowLegend />
+            </div>
           </div>
 
           {isDesktop ? (
-            <div className="lg:sticky lg:top-24">
+            <div
+              ref={panelRef}
+              tabIndex={-1}
+              className="flex min-h-0 flex-col outline-none"
+              aria-label="Request detail"
+            >
               <AnimatePresence mode="wait" initial={false}>
                 {panel}
               </AnimatePresence>
             </div>
           ) : null}
         </section>
-
-        <footer className="mt-14 flex flex-col gap-1 border-t border-line pt-5 text-[0.7rem] text-ink-300 sm:flex-row sm:items-center sm:justify-between">
-          <span>One screen. Next.js App Router · TypeScript · Zod · Postgres.</span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-ember-400" aria-hidden />
-            Status changes are checked on the server, every time
-          </span>
-        </footer>
       </main>
 
       <AnimatePresence>
         {!isDesktop && mobileOpen && (composing || selected) ? (
           <motion.div
-            className="fixed inset-0 z-40 flex items-end bg-ink-900/30 backdrop-blur-sm"
+            className="fixed inset-0 z-40 flex items-end bg-ink-900/35 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -318,7 +466,7 @@ export default function RequestDeskPage() {
             }}
           >
             <motion.div
-              className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-paper p-3 shadow-lift"
+              className="flex h-[88vh] w-full flex-col rounded-t-3xl bg-paper p-2.5 shadow-lift"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
@@ -339,21 +487,49 @@ export default function RequestDeskPage() {
 function EmptyPanel() {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
+      exit={{ opacity: 0, y: -6 }}
       transition={glide}
-      className="surface flex flex-col items-center justify-center gap-3 px-8 py-20 text-center"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-line bg-paper/60 px-6 text-center"
     >
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-ember-50 text-ember-500">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ember-50 text-ember-600">
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M4 12h16M12 4v16" strokeLinecap="round" />
         </svg>
       </span>
-      <p className="text-sm font-bold text-ink-900">Pick a request</p>
-      <p className="max-w-[18rem] text-[0.82rem] leading-relaxed text-ink-400">
-        Select one from the list to see its history and the actions available to you.
+      <p className="text-[0.86rem] font-bold text-ink-900">Pick a request</p>
+      <p className="max-w-[19rem] text-[0.78rem] leading-relaxed text-ink-500">
+        Choose one from the queue to read it, or press <span className="font-semibold text-ink-700">J</span> and{" "}
+        <span className="font-semibold text-ink-700">K</span> to move through the list.
       </p>
     </motion.div>
+  );
+}
+
+function WorkflowLegend() {
+  const rows = [
+    { from: "Draft", to: "Submitted", role: "Creator" },
+    { from: "Submitted", to: "Approved or Rejected", role: "Reviewer" },
+    { from: "Draft or Submitted", to: "Cancelled", role: "Creator" },
+  ];
+
+  return (
+    <div className="rounded-xl border border-line bg-paper/70 px-3.5 py-3">
+      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-400">How it moves</p>
+      <ul className="mt-2 space-y-1.5">
+        {rows.map((row) => (
+          <li key={row.to} className="flex items-baseline justify-between gap-2 text-[0.7rem] text-ink-500">
+            <span className="truncate">
+              {row.from} <span className="text-ink-300">→</span>{" "}
+              <span className="font-semibold text-ink-700">{row.to}</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-mist px-1.5 py-0.5 text-[0.6rem] font-semibold text-ink-500">
+              {row.role}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

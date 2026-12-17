@@ -8,11 +8,13 @@ const config: Config = {
         paper: "#FFFFFF",
         mist: "#FBF7F3",
         ink: {
-          900: "#1A1512",
-          700: "#3D322B",
-          500: "#6B5B4F",
-          400: "#8C7A6C",
-          300: "#B8A899",
+          900: "#17120F",
+          800: "#241C17",
+          700: "#3A2F28",
+          600: "#4E4038",
+          500: "#63534A",
+          400: "#7A695D",
+          300: "#A29386",
         },
         ember: {
           50: "#FFF7EF",
@@ -24,7 +26,8 @@ const config: Config = {
           600: "#E55D0A",
           700: "#BC4708",
         },
-        line: "#F0E6DC",
+        line: "#EBE0D6",
+        hair: "#F4ECE5",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
