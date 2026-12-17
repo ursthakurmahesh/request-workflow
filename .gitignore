@@ -15,3 +15,5 @@ diag.mjs
 strip.mjs
 audit.mjs
 probe.mjs
+fit.mjs
+phoneshots.mjs

@@ -139,7 +139,7 @@ export function RequestDetail({
       className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-soft"
     >
       <div className="body-mask min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="border-b border-line px-5 pb-5 pt-4">
+        <div className="border-b border-line px-5 pb-3.5 pt-3.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
               <StatusBadge status={record.status} />
@@ -159,11 +159,11 @@ export function RequestDetail({
             ) : null}
           </div>
 
-          <h2 className="mt-2.5 text-xl font-extrabold leading-tight tracking-tight text-ink-900">
+          <h2 className="mt-2 text-xl font-extrabold leading-tight tracking-tight text-ink-900">
             {record.title}
           </h2>
 
-          <div className="mt-4 flex items-center gap-1.5">
+          <div className="mt-3 flex items-center gap-1.5">
             {STAGES.map((label, index) => {
               const reached = index <= stage;
               const isCurrent = index === stage;
@@ -196,7 +196,7 @@ export function RequestDetail({
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 border-b border-line px-5 py-4 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-b border-line px-5 py-3 sm:grid-cols-4">
           <Meta label="Created by" value={record.createdByName} />
           <Meta label="Priority" value={record.priority} />
           <Meta label="Category" value={record.category} />
@@ -212,7 +212,7 @@ export function RequestDetail({
           />
         </dl>
 
-        <div className="px-5 py-4">
+        <div className="px-5 py-3">
           <p className="micro">Description</p>
           <p className="mt-2 whitespace-pre-wrap text-base leading-[1.6] text-ink-700">{record.description}</p>
 

@@ -108,3 +108,23 @@
     mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 18px), transparent 100%);
   }
 }
+
+/* Short laptop screens: drop the hero eyebrow so the detail panel keeps room
+   for the description above the action bar. */
+@media (max-height: 860px) {
+  .hero-eyebrow {
+    display: none;
+  }
+}
+
+@media (max-height: 840px) {
+  .rail-label {
+    display: none;
+  }
+}
+
+@media (max-height: 820px) {
+  .metric-hint {
+    display: none;
+  }
+}

@@ -367,43 +367,40 @@ export default function RequestDeskPage() {
       <Ambient />
       <BrandHeader users={users} viewer={viewer} onChange={switchViewer} />
 
-      <main className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col gap-4 px-4 pb-5 pt-5 sm:px-6 lg:min-h-0 lg:pb-4">
+      <main className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col gap-3 px-4 pb-4 pt-4 sm:px-6 lg:min-h-0 lg:pb-3">
         <motion.div
           variants={staggerParent}
           initial="hidden"
           animate="show"
-          className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"
+          className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
         >
-          <div>
+          <div className="min-w-0">
             <motion.p
               variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500"
+              className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.14em] text-ink-500"
             >
               Request workflow
             </motion.p>
             <motion.h1
               variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
               transition={glide}
-              className="mt-2 font-display text-4xl leading-[0.98] tracking-tight text-ink-900"
+              className="mt-1.5 font-display text-4xl leading-[0.98] tracking-tight text-ink-900"
             >
               Requests that <span className="italic text-ember-500">move</span>.
             </motion.h1>
+            <motion.p
+              variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
+              className="mt-2 max-w-xl text-base leading-snug text-ink-600"
+            >
+              Roles and status transitions are enforced on the server, so this screen can only offer what is
+              actually allowed.
+            </motion.p>
           </div>
-        </motion.div>
-
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-          className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-        >
-          <p className="max-w-xl text-base leading-relaxed text-ink-600">
-            Roles and status transitions are enforced on the server, so this screen can only offer what is
-            actually allowed.
-          </p>
           <div className="shrink-0 sm:text-right">
             <p className="font-display text-4xl leading-none tabular-nums text-ink-900">
               {metrics ? metrics.waiting : "0"}
             </p>
-            <p className="mt-1 text-sm text-ink-500">waiting on a reviewer</p>
+            <p className="rail-label mt-1 text-sm text-ink-500">waiting on a reviewer</p>
           </div>
         </motion.div>
 
@@ -424,17 +421,17 @@ export default function RequestDeskPage() {
           <MetricCard
             label="Median wait"
             value={metrics ? formatHours(metrics.medianWaitHours) : "…"}
-            hint="submitted requests"
+            hint="in the queue"
           />
           <MetricCard
             label="Oldest waiting"
             value={metrics ? formatHours(metrics.oldestWaitHours) : "…"}
-            hint="still open"
+            hint="right now"
           />
           <MetricCard
             label="Approved"
             value={metrics ? String(metrics.approvedThisWeek) : "…"}
-            hint="in the last 7 days"
+            hint="last 7 days"
           />
           <MetricCard
             label="Rejection rate"
@@ -552,10 +549,12 @@ function formatHours(hours: number): string {
 
 function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-xl border border-line bg-paper/80 px-3.5 py-2.5">
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">{label}</p>
-      <p className="mt-1 text-xl font-extrabold leading-none tabular-nums text-ink-900">{value}</p>
-      <p className="mt-1 text-xs text-ink-500">{hint}</p>
+    <div className="flex items-baseline justify-between gap-2 rounded-xl border border-line bg-paper/80 px-3 py-2">
+      <div className="min-w-0">
+        <p className="truncate text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">{label}</p>
+        <p className="metric-hint text-xs text-ink-500">{hint}</p>
+      </div>
+      <p className="shrink-0 text-xl font-extrabold leading-none tabular-nums text-ink-900">{value}</p>
     </div>
   );
 }
