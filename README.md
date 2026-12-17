@@ -175,7 +175,7 @@ call the app makes.
 - **Postgres** (`store/postgres.ts`): used when `DATABASE_URL` is set. It creates its `requests` table on
   first use, so a fresh database needs no migration step.
 
-The deployed demo runs without a database, as the brief allows, so a cold serverless instance starts from the seeded examples. Set `DATABASE_URL` on the deployment to keep every request across restarts and instances.
+The deployed demo sets `DATABASE_URL` to a free Neon Postgres, so requests survive restarts and are shared by every serverless instance. Without that variable the app still runs, on the in-memory store, which is why the brief's "no extra infrastructure" requirement holds for a local run.
 
 ## Assumptions
 
