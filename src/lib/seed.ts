@@ -12,7 +12,11 @@ let seeding: Promise<void> | null = null;
 
 export function ensureSeedData(): Promise<void> {
   if (!seeding) {
-    seeding = seed();
+    // Concurrent requests share one seeding run. The handle is cleared once it
+    // settles so an empty store is refilled again if the data is ever wiped.
+    seeding = seed().finally(() => {
+      seeding = null;
+    });
   }
 
   return seeding;
