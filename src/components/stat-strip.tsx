@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import type { Status, Summary } from "@/lib/client";
@@ -18,8 +19,40 @@ export function StatStrip({
   filter: Filter;
   onFilter: (next: Filter) => void;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  const sync = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setEdges({ start: el.scrollLeft > 2, end: max > 2 && el.scrollLeft < max - 2 });
+  }, []);
+
+  useEffect(() => {
+    sync();
+    const el = scroller.current;
+    if (!el) return;
+
+    el.addEventListener("scroll", sync, { passive: true });
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    window.addEventListener("resize", sync);
+
+    return () => {
+      el.removeEventListener("scroll", sync);
+      observer.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, [sync]);
+
+  const fade = edges.start && edges.end ? "strip-fade-both" : edges.end ? "strip-fade-end" : edges.start ? "strip-fade-start" : "";
+
   return (
-    <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div
+      ref={scroller}
+      className={`flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fade}`}
+    >
       {ORDER.map((option) => {
         const active = filter === option;
         const count = summary ? (option === "All" ? summary.total : summary[option]) : null;

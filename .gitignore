@@ -12,3 +12,4 @@ next-env.d.ts
 shots.mjs
 cls.mjs
 diag.mjs
+strip.mjs
