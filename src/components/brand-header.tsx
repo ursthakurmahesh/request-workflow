@@ -37,9 +37,7 @@ export function BrandHeader({
             <span className="block text-sm font-extrabold tracking-tight text-ink-900 sm:text-base">
               Request Desk
             </span>
-            <span className="hidden text-xs font-medium text-ink-500 sm:block">
-              Creator and reviewer workflow
-            </span>
+
           </span>
         </motion.div>
 

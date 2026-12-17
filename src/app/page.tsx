@@ -55,6 +55,7 @@ export default function RequestDeskPage() {
   const [busy, setBusy] = useState<Action | null>(null);
   const [actionError, setActionError] = useState<{ code?: string; message: string } | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [frontNote, setFrontNote] = useState("");
   const [isDesktop, setIsDesktop] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -177,6 +178,12 @@ export default function RequestDeskPage() {
       return exists ? current.map((item) => (item.id === record.id ? record : item)) : [record, ...current];
     });
   }, []);
+
+  function openComposerWith(note: string) {
+    setFrontNote(note);
+    setComposing(true);
+    setMobileOpen(true);
+  }
 
   function switchViewer(id: string) {
     window.localStorage.setItem(STORAGE_KEY, id);
@@ -340,8 +347,9 @@ export default function RequestDeskPage() {
   const panel = composing ? (
     viewer ? (
       <Composer
-        key="composer"
+        key={`composer-${frontNote.slice(0, 24)}`}
         viewer={viewer}
+        initialNote={frontNote}
         onCreated={handleCreated}
         onCancel={() => setComposing(false)}
       />
@@ -372,36 +380,87 @@ export default function RequestDeskPage() {
           variants={staggerParent}
           initial="hidden"
           animate="show"
-          className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+          className="flex flex-col gap-3"
         >
-          <div className="min-w-0">
-            <motion.p
-              variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-              className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.14em] text-ink-500"
-            >
-              Request workflow
-            </motion.p>
-            <motion.h1
-              variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
-              transition={glide}
-              className="mt-1.5 font-display text-4xl leading-[0.98] tracking-tight text-ink-900"
-            >
-              Requests that <span className="italic text-ember-500">move</span>.
-            </motion.h1>
-            <motion.p
+          <h1 className="sr-only">Request Desk</h1>
+          {viewer?.role === "Creator" ? (
+            <motion.div
               variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-              className="mt-2 max-w-xl text-base leading-snug text-ink-600"
+              className="rounded-2xl border border-line bg-paper p-3.5 shadow-soft sm:p-4"
             >
-              Roles and status transitions are enforced on the server, so this screen can only offer what is
-              actually allowed.
-            </motion.p>
-          </div>
-          <div className="shrink-0 sm:text-right">
-            <p className="font-display text-4xl leading-none tabular-nums text-ink-900">
-              {metrics ? metrics.waiting : "0"}
-            </p>
-            <p className="rail-label mt-1 text-sm text-ink-500">waiting on a reviewer</p>
-          </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="micro">New request</p>
+                  <p className="mt-1 font-display text-xl leading-none text-ink-900">
+                    Paste a note, get a request.
+                  </p>
+                  <p className="mt-1.5 text-sm leading-snug text-ink-600">
+                    The title, priority, category and due date fill themselves. Every field stays editable before
+                    it is saved.
+                  </p>
+                </div>
+                <div className="shrink-0 sm:text-right">
+                  <p className="font-display text-4xl leading-none tabular-nums text-ink-900">
+                    {metrics ? metrics.waiting : "0"}
+                  </p>
+                  <p className="rail-label mt-1 text-sm text-ink-500">waiting on a reviewer</p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+                <textarea
+                  aria-label="Paste a note to turn into a request"
+                  className="field min-h-[3rem] flex-1 resize-y bg-mist leading-snug"
+                  value={frontNote}
+                  maxLength={2000}
+                  placeholder="e.g. Priya needs the finance export in CSV and XLSX before Friday, it is blocking the month-end close."
+                  onChange={(event) => setFrontNote(event.target.value)}
+                  onPaste={(event) => {
+                    const pasted = event.clipboardData.getData("text");
+                    if (pasted.trim().length >= 10) {
+                      const next = `${event.currentTarget.value}${pasted}`.trim();
+                      setFrontNote(next);
+                      openComposerWith(next);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      if (frontNote.trim().length >= 10) openComposerWith(frontNote);
+                    }
+                  }}
+                />
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button onClick={() => openComposerWith(frontNote)} disabled={frontNote.trim().length < 10}>
+                    Extract fields
+                  </Button>
+                  <Button variant="ghost" onClick={() => openComposerWith("")}>
+                    Type it instead
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
+              className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3 shadow-soft"
+            >
+              <div className="min-w-0">
+                <p className="micro">Your review queue</p>
+                <p className="mt-1 font-display text-xl leading-none text-ink-900">
+                  {metrics ? `${metrics.waiting} waiting on you` : "Loading the queue"}
+                </p>
+                <p className="mt-1.5 text-sm leading-snug text-ink-600">
+                  Open a submitted request, then approve it or reject it with a reason.
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-display text-4xl leading-none tabular-nums text-ink-900">
+                  {metrics ? formatHours(metrics.medianWaitHours) : "…"}
+                </p>
+                <p className="rail-label mt-1 text-sm text-ink-500">median wait</p>
+              </div>
+            </motion.div>
+          )}
         </motion.div>
 
         <motion.div
@@ -452,10 +511,7 @@ export default function RequestDeskPage() {
               {viewer?.role === "Creator" ? (
                 <Button
                   size="sm"
-                  onClick={() => {
-                    setComposing(true);
-                    setMobileOpen(true);
-                  }}
+                  onClick={() => openComposerWith("")}
                 >
                   <span className="text-sm leading-none">+</span> New request
                 </Button>
@@ -476,10 +532,7 @@ export default function RequestDeskPage() {
                   setSelectedId(id);
                   setMobileOpen(true);
                 }}
-                onCreate={() => {
-                  setComposing(true);
-                  setMobileOpen(true);
-                }}
+                onCreate={() => openComposerWith("")}
                 loading={loading && !requests}
                 filterLabel={filter}
                 canCreate={viewer?.role === "Creator"}

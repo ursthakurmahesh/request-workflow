@@ -28,6 +28,11 @@ const LEAD_IN =
 const REQUEST_FRAME =
   /^(?:please|pls|kindly|could you|can you|would you|we need to|we need|i need to|i need|need to|need|let'?s|can we|we should)\s+/i;
 
+// "Priya needs the finance export" -> "the finance export": strip a named asker
+// and the verb that introduces the ask.
+const NAMED_ASK =
+  /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:needs|need|wants|want|asked for|asked|requested|would like|is asking for)\s+/;
+
 const MONTHS = [
   "january",
   "february",
@@ -66,7 +71,14 @@ function trimToWord(text: string, limit: number): string {
 
 function makeTitle(note: string): string {
   const [first = ""] = sentences(note);
-  let title = first.replace(LEAD_IN, "").replace(REQUEST_FRAME, "").trim();
+  let title = first.replace(LEAD_IN, "").replace(NAMED_ASK, "").replace(REQUEST_FRAME, "").trim();
+  title = title.replace(/^(?:the|a|an)\s+/i, "");
+  if (title.length > 64) {
+    const head = title.split(/[,;:]\s/)[0];
+    if (head.length >= 24) title = head;
+  }
+  if (title.length > 96) title = title.slice(0, 96).replace(/\s+\S*$/, "") + "…";
+  title = title.charAt(0).toUpperCase() + title.slice(1);
 
   if (title.length < 3) {
     title = tidy(note);

@@ -17,3 +17,5 @@ audit.mjs
 probe.mjs
 fit.mjs
 phoneshots.mjs
+reviewer.mjs
+front.mjs

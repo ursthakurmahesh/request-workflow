@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/alert";
 import { riseIn, snap } from "@/components/motion";
@@ -20,14 +20,16 @@ import {
 
 export function Composer({
   viewer,
+  initialNote = "",
   onCreated,
   onCancel,
 }: {
   viewer: Viewer;
+  initialNote?: string;
   onCreated: (record: RequestRecord, submitted: boolean) => void;
   onCancel: () => void;
 }) {
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(initialNote);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("Medium");
@@ -72,6 +74,12 @@ export function Composer({
       setExtracting(false);
     }
   }
+
+  useEffect(() => {
+    if (initialNote.trim().length >= 10) void extract(initialNote);
+    // Runs once for the note handed in from the front door.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function create(andSubmit: boolean) {
     if (pending) return;
