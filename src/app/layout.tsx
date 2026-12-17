@@ -1,23 +1,32 @@
 import type { Metadata } from "next";
-
-import { SessionProvider } from "@/components/session";
-import { SiteHeader } from "@/components/site-header";
+import { Instrument_Serif, Manrope } from "next/font/google";
 
 import "./globals.css";
 
+const sans = Manrope({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const display = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-display",
+});
+
 export const metadata: Metadata = {
-  title: "Request Desk",
-  description: "Role-based request workflow with backend-enforced status transitions.",
+  title: "Request Desk — request workflow",
+  description:
+    "A single-screen request workflow with role-based access and backend-enforced status transitions.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
-        <SessionProvider>
-          <SiteHeader />
-          <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">{children}</main>
-        </SessionProvider>
+    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+      <body className="min-h-screen overflow-x-hidden bg-paper font-sans text-ink-900">
+        {children}
       </body>
     </html>
   );

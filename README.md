@@ -4,7 +4,11 @@ A small full-stack request workflow built with Next.js (App Router), TypeScript 
 requests, reviewers decide them, and every status change is enforced on the server through one central
 transition table.
 
-Live demo: **<live url>** &nbsp;·&nbsp; Repository: **<repo url>**
+Live demo: **https://request-workflow-three.vercel.app/** &nbsp;·&nbsp; Repository: **https://github.com/ursthakurmahesh/request-workflow**
+
+A single screen: the queue on the left, the selected request on the right, and the composer opens in place.
+Orange and white, with motion on the transitions that carry meaning (a status change, a new row, the panel
+swap) and nothing that moves for its own sake.
 
 ## What it does
 
@@ -74,9 +78,11 @@ src/
     api/requests/parse/route.ts        optional free text to structured draft (Gemini)
     api/users/route.ts                 demo identities
     api/health/route.ts                storage driver and counters
-    page.tsx                           dashboard
-    requests/new/page.tsx              create form
-    requests/[id]/page.tsx             detail, actions and history
+    page.tsx                           the single screen: queue, composer and detail
+  components/
+    brand-header.tsx  role-switch.tsx  stat-strip.tsx
+    request-list.tsx  request-detail.tsx  composer.tsx
+    status-badge.tsx  alert.tsx  ui.tsx  motion.ts  ambient.tsx
   lib/
     workflow.ts          transition table, role rules, availableActions()
     errors.ts            typed errors that map to HTTP status codes
@@ -165,6 +171,22 @@ using a response schema, and validates the answer with the same Zod schema the c
 extracted fields are returned for the creator to review; nothing is saved. Without `GEMINI_API_KEY` the
 endpoint answers 503 and the form falls back to typing the fields by hand. This is the only outbound
 call the app makes.
+
+## Design notes
+
+- **One screen.** No routes to other views. The list, the composer and the detail live together, and on
+  narrow screens the detail slides up as a sheet so the workflow never leaves the page.
+- **Palette.** White paper, warm neutrals, one orange accent (`#F97316`) reserved for the primary action,
+  the current stage and live status dots. Status colours are separate from the accent so a state is never
+  confused with a button.
+- **Type.** Manrope for the interface, Instrument Serif for the single display line, both loaded through
+  `next/font` so there is no render-blocking request to a third party.
+- **Motion.** Framer Motion springs for panel swaps and row reordering, a layout-animated pill for the
+  role switch and the filters, a pulse on `Submitted` because that is the state that waits on someone,
+  and a slow ambient gradient behind the page. Every animation is transform or opacity only, and the whole
+  set collapses when `prefers-reduced-motion` is set.
+- **No dead controls.** Every button maps to one API call. What is not allowed is not rendered, and the
+  server rejects it anyway if it is called directly.
 
 ## Storage
 
