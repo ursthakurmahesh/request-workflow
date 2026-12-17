@@ -34,7 +34,7 @@ export interface Metrics {
   decided: number;
 }
 
-export type Action = "submit" | "approve" | "reject" | "cancel";
+export type Action = "submit" | "approve" | "reject" | "cancel" | "undo";
 
 export interface Viewer {
   id: string;

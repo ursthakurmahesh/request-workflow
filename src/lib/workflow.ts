@@ -10,7 +10,7 @@ export const REQUEST_STATUSES = [
 
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-export const REQUEST_ACTIONS = ["submit", "approve", "reject", "cancel"] as const;
+export const REQUEST_ACTIONS = ["submit", "approve", "reject", "cancel", "undo"] as const;
 
 export type RequestAction = (typeof REQUEST_ACTIONS)[number];
 
@@ -57,6 +57,13 @@ export const TRANSITIONS: Record<RequestAction, TransitionRule> = {
     to: "Rejected",
     roles: ["Reviewer"],
     label: "Reject",
+  },
+  undo: {
+    action: "undo",
+    from: ["Approved", "Rejected"],
+    to: "Submitted",
+    roles: ["Reviewer"],
+    label: "Undo decision",
   },
   cancel: {
     action: "cancel",
@@ -149,5 +156,9 @@ export function assertTransition(input: TransitionCheck): RequestStatus {
  * buttons to show; the backend still re-validates every request.
  */
 export function availableActions(status: RequestStatus, role: Role): RequestAction[] {
-  return REQUEST_ACTIONS.filter((action) => checkTransition({ status, action, role }).allowed);
+  // Undo is offered through the confirmation toast for ten seconds, never as a
+  // standing button on a decided request.
+  return REQUEST_ACTIONS.filter(
+    (action) => action !== "undo" && checkTransition({ status, action, role }).allowed,
+  );
 }

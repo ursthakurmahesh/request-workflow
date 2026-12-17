@@ -297,7 +297,11 @@ export function RequestDetail({
                 className="field min-h-[3rem] resize-none bg-paper py-2.5 text-sm"
                 value={comment}
                 maxLength={500}
-                placeholder="Optional note for the creator"
+                placeholder={
+                  confirming
+                    ? "Required: tell the creator why this is being rejected"
+                    : "Optional note for the creator"
+                }
                 onChange={(event) => setComment(event.target.value)}
               />
             ) : null}
@@ -316,7 +320,11 @@ export function RequestDetail({
               {actions.includes("reject") ? (
                 confirming ? (
                   <>
-                    <Button variant="danger" onClick={() => onAction("reject", comment)} disabled={busy !== null}>
+                    <Button
+                      variant="danger"
+                      onClick={() => onAction("reject", comment)}
+                      disabled={busy !== null || comment.trim().length < 10}
+                    >
                       {busy === "reject" ? "Rejecting…" : "Confirm reject"}
                     </Button>
                     <Button variant="ghost" onClick={() => setConfirming(false)} disabled={busy !== null}>

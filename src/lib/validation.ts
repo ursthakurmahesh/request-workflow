@@ -44,6 +44,14 @@ export const decisionSchema = z.object({
     .optional(),
 });
 
+export const rejectSchema = z.object({
+  comment: z
+    .string({ required_error: "Say why you are rejecting it." })
+    .trim()
+    .min(10, "Give the creator at least 10 characters of reason.")
+    .max(500, "Comment must be 500 characters or fewer."),
+});
+
 export const listQuerySchema = z.object({
   status: z
     .enum(["Draft", "Submitted", "Approved", "Rejected", "Cancelled"])

@@ -5,6 +5,7 @@
  */
 export type ErrorCode =
   | "VALIDATION_ERROR"
+  | "BAD_REQUEST"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "NOT_FOUND"
@@ -27,7 +28,14 @@ export class AppError extends Error {
 
 export class ValidationError extends AppError {
   constructor(message: string, details?: unknown) {
-    super(message, 400, "VALIDATION_ERROR", details);
+    super(message, 422, "VALIDATION_ERROR", details);
+  }
+}
+
+/** A request the server could not even read: bad JSON, unknown action. */
+export class BadRequestError extends AppError {
+  constructor(message: string, details?: unknown) {
+    super(message, 400, "BAD_REQUEST", details);
   }
 }
 

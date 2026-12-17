@@ -26,12 +26,14 @@ import {
 } from "@/lib/client";
 
 const STORAGE_KEY = "request-desk:viewer";
+const UNDO_WINDOW_MS = 10_000;
 
 const NEXT_STATUS: Record<Action, Status> = {
   submit: "Submitted",
   approve: "Approved",
   reject: "Rejected",
   cancel: "Cancelled",
+  undo: "Submitted",
 };
 
 const ACTION_COPY: Record<Action, { title: string; detail: string }> = {
@@ -39,6 +41,7 @@ const ACTION_COPY: Record<Action, { title: string; detail: string }> = {
   approve: { title: "Request approved", detail: "The creator can see the decision and your note." },
   reject: { title: "Request rejected", detail: "The creator can see the decision and your note." },
   cancel: { title: "Request cancelled", detail: "Cancelled requests cannot be submitted again." },
+  undo: { title: "Decision undone", detail: "The request is back in the queue." },
 };
 
 export default function RequestDeskPage() {
@@ -192,6 +195,7 @@ export default function RequestDeskPage() {
     setComposing(false);
     setActionError(null);
     setSelectedId(null);
+    setFilter(users.find((user) => user.id === id)?.role === "Reviewer" ? "Submitted" : "All");
   }
 
   async function runAction(action: Action, comment: string) {
@@ -214,10 +218,18 @@ export default function RequestDeskPage() {
 
       patchRecord(data.request);
       void loadMetrics();
+
+      const decided = action === "approve" || action === "reject";
       toast.push({
         tone: "success",
         message: ACTION_COPY[action].title,
-        detail: ACTION_COPY[action].detail,
+        detail: decided
+          ? `${ACTION_COPY[action].detail} Undo within ten seconds.`
+          : ACTION_COPY[action].detail,
+        duration: decided ? UNDO_WINDOW_MS : undefined,
+        action: decided
+          ? { label: "Undo", onAction: () => void undoDecision(data.request) }
+          : undefined,
       });
     } catch (cause) {
       patchRecord(before);
@@ -234,6 +246,27 @@ export default function RequestDeskPage() {
     } finally {
       setBusy(null);
       setTimeout(() => setFlashId(null), 1200);
+    }
+  }
+
+  async function undoDecision(record: RequestRecord) {
+    if (!viewer) return;
+    try {
+      const data = await apiFetch<{ request: RequestRecord }>(`/api/requests/${record.id}/undo`, {
+        userId: viewer.id,
+        method: "POST",
+      });
+      patchRecord(data.request);
+      setSelectedId(data.request.id);
+      void loadMetrics();
+      toast.push({
+        tone: "info",
+        message: ACTION_COPY.undo.title,
+        detail: ACTION_COPY.undo.detail,
+      });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not undo that decision.";
+      toast.push({ tone: "error", message: "The undo did not go through", detail: message });
     }
   }
 
@@ -505,8 +538,12 @@ export default function RequestDeskPage() {
           <div className="flex min-h-0 flex-col gap-3">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">
-                {viewer?.role === "Reviewer" ? "Every request" : "My requests"}
-                {filter !== "All" ? ` · ${filter}` : ""}
+                {viewer?.role === "Reviewer"
+                  ? filter === "Submitted" || filter === "All"
+                    ? "Awaiting your review"
+                    : `Your queue · ${filter}`
+                  : "My requests"}
+                {viewer?.role === "Creator" && filter !== "All" ? ` · ${filter}` : ""}
               </p>
               {viewer?.role === "Creator" ? (
                 <Button

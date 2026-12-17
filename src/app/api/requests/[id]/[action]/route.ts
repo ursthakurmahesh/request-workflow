@@ -1,13 +1,13 @@
 import { requireUser } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { BadRequestError } from "@/lib/errors";
 import { handle, readJson } from "@/lib/http";
 import { transitionRequest } from "@/lib/requests-service";
-import { decisionSchema } from "@/lib/validation";
+import { decisionSchema, rejectSchema } from "@/lib/validation";
 import { availableActions, REQUEST_ACTIONS, type RequestAction } from "@/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
-const NO_BODY_ACTIONS: RequestAction[] = ["submit", "cancel"];
+const NO_BODY_ACTIONS: RequestAction[] = ["submit", "cancel", "undo"];
 
 /**
  * POST /api/requests/:id/:action
@@ -23,7 +23,7 @@ export async function POST(
     const { id, action } = await context.params;
 
     if (!REQUEST_ACTIONS.includes(action as RequestAction)) {
-      throw new ValidationError(
+      throw new BadRequestError(
         `Unknown action "${action}". Use one of: ${REQUEST_ACTIONS.join(", ")}.`,
       );
     }
@@ -31,7 +31,9 @@ export async function POST(
     const typedAction = action as RequestAction;
     const body = NO_BODY_ACTIONS.includes(typedAction)
       ? {}
-      : decisionSchema.parse((await safeJson(request)) ?? {});
+      : typedAction === "reject"
+        ? rejectSchema.parse((await safeJson(request)) ?? {})
+        : decisionSchema.parse((await safeJson(request)) ?? {});
 
     const record = await transitionRequest(user, id, typedAction, body.comment);
 
@@ -49,6 +51,6 @@ async function safeJson(request: Request): Promise<unknown> {
   try {
     return JSON.parse(raw);
   } catch {
-    throw new ValidationError("The request body is not valid JSON.");
+    throw new BadRequestError("The request body is not valid JSON.");
   }
 }
