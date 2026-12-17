@@ -386,7 +386,7 @@ export default function RequestDeskPage() {
           {viewer?.role === "Creator" ? (
             <motion.div
               variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-              className="rounded-2xl border border-line bg-paper p-3.5 shadow-soft sm:p-4"
+              className="rounded-[14px] border border-line bg-paper p-3.5 shadow-soft sm:p-4"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
@@ -442,7 +442,7 @@ export default function RequestDeskPage() {
           ) : (
             <motion.div
               variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-              className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3 shadow-soft"
+              className="flex flex-wrap items-end justify-between gap-3 rounded-[14px] border border-line bg-paper px-4 py-3 shadow-soft"
             >
               <div className="min-w-0">
                 <p className="micro">Your review queue</p>
@@ -574,7 +574,7 @@ export default function RequestDeskPage() {
             }}
           >
             <motion.div
-              className="flex h-[88vh] w-full flex-col rounded-t-3xl bg-paper p-2.5 shadow-lift"
+              className="flex h-[88vh] w-full flex-col rounded-t-3xl bg-paper p-2.5 shadow-soft"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
@@ -602,7 +602,7 @@ function formatHours(hours: number): string {
 
 function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-2 rounded-xl border border-line bg-paper/80 px-3 py-2">
+    <div className="flex items-baseline justify-between gap-2 rounded-[14px] border border-line bg-paper/80 px-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">{label}</p>
         <p className="metric-hint text-xs text-ink-500">{hint}</p>
@@ -621,9 +621,9 @@ function EmptyPanel({ filter }: { filter: Filter }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={glide}
-      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-line bg-paper/60 px-6 text-center"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed border-line bg-paper/60 px-6 text-center"
     >
-      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ember-50 text-ember-600">
+      <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-ember-50 text-ember-600">
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M4 12h16M12 4v16" strokeLinecap="round" />
         </svg>
@@ -648,7 +648,7 @@ function WorkflowLegend() {
   ];
 
   return (
-    <div className="rounded-xl border border-line bg-paper/70 px-3.5 py-3">
+    <div className="rounded-[14px] border border-line bg-paper/70 px-3.5 py-3">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">How it moves</p>
       <ul className="mt-2 space-y-1.5">
         {rows.map((row) => (

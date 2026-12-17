@@ -20,7 +20,7 @@ export function RequestListSkeleton() {
   return (
     <div className="space-y-2.5" aria-hidden>
       {[0, 1, 2].map((row) => (
-        <div key={row} className="rounded-2xl border border-line bg-paper p-4">
+        <div key={row} className="rounded-[14px] border border-line bg-paper p-4">
           <div className="flex items-start justify-between gap-3">
             <Skeleton className="h-3.5 w-2/3" />
             <Skeleton className="h-5 w-16 rounded-full" />
@@ -64,9 +64,9 @@ export function RequestList({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={snap}
-        className="rounded-2xl border border-dashed border-line bg-paper/60 px-5 py-10 text-center"
+        className="rounded-[14px] border border-dashed border-line bg-paper/60 px-5 py-10 text-center"
       >
-        <span className="mx-auto grid h-10 w-10 place-items-center rounded-xl bg-ember-50 text-ember-600">
+        <span className="mx-auto grid h-10 w-10 place-items-center rounded-[14px] bg-ember-50 text-ember-600">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 7h16M4 12h10M4 17h7" strokeLinecap="round" />
           </svg>
@@ -107,10 +107,10 @@ export function RequestList({
                 transition={snap}
                 aria-current={selected ? "true" : undefined}
                 data-selected={selected ? "true" : undefined}
-                className={`group relative block w-full overflow-hidden rounded-2xl border p-4 text-left transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 ${
+                className={`group relative block w-full overflow-hidden rounded-[14px] border p-4 text-left transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500 ${
                   selected
-                    ? "border-ember-200 bg-paper shadow-lift"
-                    : "border-line bg-paper shadow-soft hover:border-ember-100 hover:shadow-lift"
+                    ? "border-ember-200 bg-paper shadow-soft"
+                    : "border-line bg-paper shadow-soft hover:border-ember-100 "
                 }`}
               >
                 <motion.span
@@ -127,7 +127,7 @@ export function RequestList({
                     initial={{ opacity: 0.9 }}
                     animate={{ opacity: 0 }}
                     transition={{ duration: 1.1 }}
-                    className="pointer-events-none absolute inset-0 rounded-2xl bg-ember-100"
+                    className="pointer-events-none absolute inset-0 rounded-[14px] bg-ember-100"
                   />
                 ) : null}
 

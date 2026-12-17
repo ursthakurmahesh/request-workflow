@@ -13,7 +13,7 @@ type Variant = "primary" | "outline" | "ghost" | "danger";
 
 const STYLES: Record<Variant, string> = {
   primary:
-    "bg-ember-500 text-white shadow-[0_10px_24px_-12px_rgba(249,115,22,0.95)] hover:bg-ember-600 active:bg-ember-700",
+    "bg-ember-500 text-white hover:bg-ember-600 active:bg-ember-700",
   outline: "border border-line bg-paper text-ink-700 hover:border-ink-300 hover:bg-mist hover:text-ink-900",
   ghost: "text-ink-600 hover:bg-mist hover:text-ink-900",
   danger: "bg-[#96122F] text-white hover:bg-[#820F29]",

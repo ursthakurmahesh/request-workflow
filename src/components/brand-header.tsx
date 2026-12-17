@@ -27,7 +27,7 @@ export function BrandHeader({
           <motion.span
             whileHover={{ rotate: -8, scale: 1.06 }}
             transition={snap}
-            className="grid h-9 w-9 place-items-center rounded-[0.7rem] bg-ember-500 text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,0.9)]"
+            className="grid h-9 w-9 place-items-center rounded-[14px] bg-ember-500 text-white"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M5 7h9M5 12h14M5 17h6" strokeLinecap="round" />

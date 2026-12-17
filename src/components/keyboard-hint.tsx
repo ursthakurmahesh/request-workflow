@@ -11,7 +11,7 @@ const HINTS: { keys: string[]; label: string }[] = [
 
 export function KeyboardHint() {
   return (
-    <div className="rounded-xl border border-line bg-paper/70 px-3.5 py-3">
+    <div className="rounded-[14px] border border-line bg-paper/70 px-3.5 py-3">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">Keyboard</p>
       <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
         {HINTS.map((hint) => (

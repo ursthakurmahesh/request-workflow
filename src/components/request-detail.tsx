@@ -65,10 +65,29 @@ function nextStep(record: RequestRecord, viewer: Viewer): string {
   }
 }
 
+// Each stage keeps its own hue: neutral for draft, blue once it is in the
+// reviewer's hands, and the outcome's own colour for the decision.
+const STAGE_HUES = {
+  draft: "#A29386",
+  submitted: "#3B82F6",
+  approved: "#10B981",
+  rejected: "#E11D48",
+  cancelled: "#A1A1AA",
+} as const;
+
+function stageHue(status: string, index: number) {
+  if (index === 0) return STAGE_HUES.draft;
+  if (index === 1) return STAGE_HUES.submitted;
+  if (status === "Approved") return STAGE_HUES.approved;
+  if (status === "Rejected") return STAGE_HUES.rejected;
+  if (status === "Cancelled") return STAGE_HUES.cancelled;
+  return "#E4D7CB";
+}
+
 export function RequestDetailSkeleton() {
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-soft"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-paper shadow-soft"
       aria-hidden
     >
       <div className="border-b border-line px-5 pb-5 pt-5">
@@ -136,7 +155,7 @@ export function RequestDetail({
       initial="hidden"
       animate="show"
       exit="exit"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-soft"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-paper shadow-soft"
     >
       <div className="body-mask min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="border-b border-line px-5 pb-3.5 pt-3.5">
@@ -174,13 +193,8 @@ export function RequestDetail({
                       initial={false}
                       animate={{ width: reached ? "100%" : "0%" }}
                       transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                      className={`h-full rounded-full ${
-                        record.status === "Rejected" && index === 2
-                          ? "bg-[#96122F]"
-                          : record.status === "Cancelled" && isCurrent
-                            ? "bg-ink-400"
-                            : "bg-ember-500"
-                      }`}
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: stageHue(record.status, index) }}
                     />
                   </div>
                   <span
@@ -223,7 +237,7 @@ export function RequestDetail({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={snap}
-                className="mt-4 rounded-xl border border-line bg-mist px-3.5 py-3"
+                className="mt-4 rounded-[14px] border border-line bg-mist px-3.5 py-3"
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
                   Note from {record.reviewerName}
@@ -258,7 +272,7 @@ export function RequestDetail({
                   {entry.actorName} · {entry.actorRole} · {relativeTime(entry.at)}
                 </p>
                 {entry.comment ? (
-                  <p className="mt-1.5 rounded-lg bg-mist px-2.5 py-2 text-sm leading-relaxed text-ink-700">
+                  <p className="mt-1.5 rounded-[14px] bg-mist px-2.5 py-2 text-sm leading-relaxed text-ink-700">
                     {entry.comment}
                   </p>
                 ) : null}

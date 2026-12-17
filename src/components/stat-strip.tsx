@@ -120,7 +120,7 @@ export function StatStrip({
               pillWidth ? "" : "min-w-[5.5rem]"
             } ${
               active
-                ? "bg-ember-500 text-white shadow-[0_8px_18px_-10px_rgba(249,115,22,0.95)]"
+                ? "bg-ember-500 text-white"
                 : "border border-line bg-paper text-ink-600 hover:border-ember-200 hover:text-ink-900"
             }`}
             aria-pressed={active}
