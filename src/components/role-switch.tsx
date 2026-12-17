@@ -57,13 +57,13 @@ export function RoleSwitch({
         </div>
       </div>
 
-      <label className="flex min-w-0 items-center gap-2 sm:hidden">
+      <label className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
         <span className="sr-only">Acting as</span>
-        <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">Acting as</span>
         <select
+          aria-label="Acting as"
           value={viewer?.id ?? ""}
           onChange={(event) => onChange(event.target.value)}
-          className="h-9 min-w-0 max-w-[11.5rem] truncate rounded-full border border-line bg-paper px-3 text-sm font-semibold text-ink-900 shadow-soft"
+          className="h-9 w-full min-w-0 rounded-full border border-line bg-paper px-3 text-sm font-semibold text-ink-900 shadow-soft"
         >
           {users.map((user) => (
             <option key={user.id} value={user.id}>

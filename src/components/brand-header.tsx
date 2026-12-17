@@ -33,7 +33,7 @@ export function BrandHeader({
               <path d="M5 7h9M5 12h14M5 17h6" strokeLinecap="round" />
             </svg>
           </motion.span>
-          <span className="hidden leading-tight min-[380px]:block">
+          <span className="hidden whitespace-nowrap leading-tight min-[380px]:block">
             <span className="block text-sm font-extrabold tracking-tight text-ink-900 sm:text-base">
               Request Desk
             </span>
