@@ -62,7 +62,7 @@ All are optional.
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `DATABASE_URL` | Postgres connection string (Supabase, Neon, local Postgres). When present, the app uses the Postgres store and creates its table on first use. | unset, so the in-memory store is used |
-| `GEMINI_API_KEY` | Enables `POST /api/requests/parse`, which turns free text into a structured draft. | unset, the endpoint answers 503 |
+| `GEMINI_API_KEY` | Enables `POST /api/requests/parse`, which turns free text into a structured draft. | unset, the endpoint uses the built-in rule extractor |
 | `SEED_DEMO_DATA` | Set to `false` to start with an empty board instead of four example requests. | `true` |
 
 Copy `.env.example` to `.env.local` to set them locally.
@@ -132,12 +132,13 @@ Responses are JSON. Errors always use the same envelope:
 
 | Status | Code | When |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Body fails Zod validation, or malformed JSON. `details` maps field to message. |
+| 400 | `BAD_REQUEST` | A body on an action route that is not JSON, or an action that does not exist. |
 | 401 | `UNAUTHORIZED` | Missing or unknown `x-user-id`. |
 | 403 | `FORBIDDEN` | Wrong role, or acting on somebody else's request. |
 | 404 | `NOT_FOUND` | Unknown request id. |
 | 409 | `INVALID_TRANSITION` | The action is not legal from the current status. |
-| 503 / 502 | `UPSTREAM_ERROR` | Text extraction is not configured, or the model call failed. |
+| 422 | `VALIDATION_ERROR` | Body fails Zod validation. `details` maps field to message. |
+| 502 | `UPSTREAM_ERROR` | The model call failed, or answered with something that is not a valid extraction. |
 
 ### Examples
 
@@ -169,8 +170,9 @@ curl -s http://localhost:3000/api/health
 `POST /api/requests/parse` takes `{ "text": "..." }`, asks Gemini for a `{ title, description }` pair
 using a response schema, and validates the answer with the same Zod schema the create endpoint uses. The
 extracted fields are returned for the creator to review; nothing is saved. Without `GEMINI_API_KEY` the
-endpoint answers 503 and the form falls back to typing the fields by hand. This is the only outbound
-call the app makes.
+same endpoint answers from a deterministic rule extractor and labels the result `demo`, which is what the
+live deployment does, so the feature works with no key at all. This is the only outbound call the app
+makes.
 
 ## Design notes
 
@@ -232,8 +234,28 @@ The deployed demo sets `DATABASE_URL` to a free Neon Postgres, so requests survi
 
 ## Tests
 
-`npm test` runs the workflow suite: every allowed transition, the role blocks, the terminal states, and
-the action list each role sees in each state.
+`npm test` runs four suites with Vitest. No key, network or database is needed.
+
+| File | What it pins down |
+| --- | --- |
+| `tests/workflow.test.ts` | The transition table: every allowed transition, the role blocks, the terminal states, the ten second undo, and the actions each role sees in each state. |
+| `tests/api.test.ts` | The route handlers themselves: create, list, read and the four actions, plus the error envelope for a missing identity (401), the wrong role (403), a bad body (422), an illegal transition (409), an unknown action (400) and an unknown id (404). |
+| `tests/extraction.test.ts` | `POST /api/requests/parse` with the model stubbed: the fields the model returns, the keyless rule extractor, and a 502 when the model answers with prose, with fields that fail validation, or with an error status. |
+| `tests/store.test.ts` | One contract both storage drivers must satisfy: create, read, save a decision, filter, count, and copy-on-read isolation. |
+
+The store contract runs against the in-memory driver every time. To run the same contract against a real
+Postgres, point `TEST_DATABASE_URL` at a scratch database; the suite is skipped without it:
+
+```bash
+TEST_DATABASE_URL=postgres://user:pass@localhost:5432/request_workflow_test npm test
+```
+
+Running it locally with no database:
+
+```bash
+npm install
+npm test        # 58 tests, 6 skipped (the Postgres contract)
+```
 
 ## Possible next steps
 
