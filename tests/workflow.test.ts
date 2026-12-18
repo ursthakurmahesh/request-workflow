@@ -99,9 +99,21 @@ describe("workflow table", () => {
     expect(isTerminal("Submitted")).toBe(false);
   });
 
-  it("never allows a transition out of a terminal status", () => {
+  it("never allows a transition out of a terminal status except the reviewer's undo", () => {
     for (const rule of Object.values(TRANSITIONS)) {
-      expect(rule.from.some((status) => isTerminal(status))).toBe(false);
+      const terminalSources = rule.from.filter((status) => isTerminal(status));
+
+      if (terminalSources.length === 0) {
+        continue;
+      }
+
+      // Undo is the one way back out of a decision. The table only says a
+      // reviewer may do it; the ten second window is enforced in the service,
+      // which is where the test below pins it.
+      expect(rule.action).toBe("undo");
+      expect(rule.roles).toEqual(["Reviewer"]);
+      expect(rule.to).toBe("Submitted");
+      expect([...terminalSources].sort()).toEqual(["Approved", "Rejected"]);
     }
   });
 });
